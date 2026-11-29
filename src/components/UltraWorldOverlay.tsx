@@ -37,6 +37,8 @@ const AURORA_FRAGMENT_SHADER = /* glsl */ `
   uniform float uMouseSpeed;
   uniform vec2 uClickPos;
   uniform float uClickAge;
+  uniform float uThemeMix;
+  uniform float uScroll;
 
   // Hash & 3D Value/Simplex-like smooth noise for deep GPU volumetric clouds
   float hash21(vec2 p) {
@@ -111,46 +113,65 @@ const AURORA_FRAGMENT_SHADER = /* glsl */ `
       uv += normalize(uv - clickUv + 0.0001) * shock * 0.045;
     }
 
+    // Smooth vertical scroll drift across deep cosmos
+    vec2 skyUv = uv + vec2(0.0, uScroll * 0.28);
+
     // Triple domain-warped FBM liquid fluid field
     float t = uTime * 0.16;
     vec2 q = vec2(
-      fbm(uv * 2.1 + vec2(0.0, t)),
-      fbm(uv * 2.1 + vec2(5.2, -t * 0.85))
+      fbm(skyUv * 2.1 + vec2(0.0, t)),
+      fbm(skyUv * 2.1 + vec2(5.2, -t * 0.85))
     );
     vec2 r = vec2(
-      fbm(uv * 2.6 + 3.8 * q + vec2(1.7, 9.2) + t * 0.55),
-      fbm(uv * 2.6 + 3.8 * q + vec2(8.3, 2.8) - t * 0.48)
+      fbm(skyUv * 2.6 + 3.8 * q + vec2(1.7, 9.2) + t * 0.55),
+      fbm(skyUv * 2.6 + 3.8 * q + vec2(8.3, 2.8) - t * 0.48)
     );
-    float f = fbm(uv * 2.4 + 3.2 * r + vec2(t * 0.2, -t * 0.15));
+    float f = fbm(skyUv * 2.4 + 3.2 * r + vec2(t * 0.2, -t * 0.15));
 
     // Caustic light filaments
-    float c1 = caustic(uv * 4.5 + q * 1.4 - t * 0.9);
-    float c2 = caustic(uv * 7.5 - r * 1.1 + t * 0.6);
+    float c1 = caustic(skyUv * 4.5 + q * 1.4 - t * 0.9);
+    float c2 = caustic(skyUv * 7.5 - r * 1.1 + t * 0.6);
 
-    // Rich deep cosmic sapphire void -> glowing bioluminescent aurora palette
-    vec3 colDeepVoid   = vec3(0.018, 0.036, 0.110);
+    // NIGHT COSMOS: Deep sapphire void -> bioluminescent cyan/violet/magenta aurora
+    vec3 colDeepVoid   = vec3(0.016, 0.032, 0.105);
     vec3 colNebulaBlue = vec3(0.045, 0.140, 0.390);
     vec3 colCyanPlasma = vec3(0.110, 0.680, 0.980);
     vec3 colVioletGlow = vec3(0.490, 0.210, 0.940);
     vec3 colMagentaRim = vec3(0.860, 0.240, 0.720);
 
-    vec3 color = mix(colDeepVoid, colNebulaBlue, clamp(f * f * 2.4, 0.0, 1.0));
-    color = mix(color, colVioletGlow, clamp(length(q) * 0.72, 0.0, 1.0) * 0.68);
-    color = mix(color, colCyanPlasma, clamp(r.x * r.y * 2.2, 0.0, 1.0) * 0.72);
+    vec3 nightCol = mix(colDeepVoid, colNebulaBlue, clamp(f * f * 2.4, 0.0, 1.0));
+    nightCol = mix(nightCol, colVioletGlow, clamp(length(q) * 0.72, 0.0, 1.0) * 0.68);
+    nightCol = mix(nightCol, colCyanPlasma, clamp(r.x * r.y * 2.2, 0.0, 1.0) * 0.72);
 
-    // Aurora harmonic ribbon beams
     float ribbon = exp(-abs(uv.y * 2.2 + sin(uv.x * 3.4 + t * 3.0 + q.x * 2.8) * 0.38) * 6.5);
-    color += mix(colCyanPlasma, colMagentaRim, 0.5 + 0.5 * sin(uTime * 0.5 + uv.x * 2.0)) * ribbon * 0.55;
+    nightCol += mix(colCyanPlasma, colMagentaRim, 0.5 + 0.5 * sin(uTime * 0.5 + uv.x * 2.0)) * ribbon * 0.55;
+    nightCol += vec3(0.18, 0.62, 1.0) * c1 * 0.24;
+    nightCol += vec3(0.65, 0.35, 1.0) * c2 * 0.14;
 
-    // Caustic brilliance & pointer aurora halo
-    color += vec3(0.18, 0.62, 1.0) * c1 * 0.24;
-    color += vec3(0.65, 0.35, 1.0) * c2 * 0.14;
+    // DAY COSMOS: Vibrant Heliosphere Cobalt-Azure Sky -> Golden Solar Prominence & Turquoise Wind
+    vec3 dayAbyss      = vec3(0.038, 0.145, 0.375);
+    vec3 daySkyAzure   = vec3(0.085, 0.355, 0.715);
+    vec3 dayTurquoise  = vec3(0.180, 0.780, 0.950);
+    vec3 daySolarGold  = vec3(1.000, 0.760, 0.260);
+    vec3 dayCoralFlame = vec3(0.960, 0.450, 0.280);
+
+    vec3 dayCol = mix(dayAbyss, daySkyAzure, clamp(f * f * 2.5, 0.0, 1.0));
+    dayCol = mix(dayCol, dayTurquoise, clamp(r.x * r.y * 2.1, 0.0, 1.0) * 0.62);
+    dayCol = mix(dayCol, daySolarGold, clamp(length(q) * 0.68, 0.0, 1.0) * 0.42);
+    dayCol += mix(daySolarGold, dayCoralFlame, 0.5 + 0.5 * cos(uTime * 0.45 + uv.x * 1.8)) * ribbon * 0.52;
+    dayCol += vec3(1.00, 0.85, 0.42) * c1 * 0.22;
+    dayCol += vec3(0.28, 0.88, 1.00) * c2 * 0.18;
+
+    vec3 color = mix(dayCol, nightCol, uThemeMix);
 
     float mouseHalo = exp(-mDist * 4.8) * (0.42 + min(uMouseSpeed * 0.8, 0.45));
-    color += mix(colCyanPlasma, colVioletGlow, 0.38) * mouseHalo;
+    vec3 nightHalo = mix(colCyanPlasma, colVioletGlow, 0.38);
+    vec3 dayHalo = mix(daySolarGold, dayTurquoise, 0.42);
+    color += mix(dayHalo, nightHalo, uThemeMix) * mouseHalo;
 
     // Shockwave prismatic burst
-    color += vec3(0.45, 0.88, 1.0) * shock * 1.15;
+    vec3 burstCol = mix(vec3(1.0, 0.84, 0.38), vec3(0.45, 0.88, 1.0), uThemeMix);
+    color += burstCol * shock * 1.15;
 
     // Subtle volumetric vignette while keeping edges luminous
     float vig = 1.0 - smoothstep(0.65, 1.45, length(vUv - 0.5));
@@ -169,10 +190,12 @@ const PARTICLE_VERTEX_SHADER = /* glsl */ `
   uniform vec3 uMouseWorld;
   uniform vec3 uClickWorld;
   uniform float uClickAge;
+  uniform float uThemeMix;
 
   attribute float aScale;
   attribute float aPhase;
   attribute vec3 aColor;
+  attribute vec3 aDayColor;
 
   varying vec3 vColor;
   varying float vAlpha;
@@ -222,7 +245,7 @@ const PARTICLE_VERTEX_SHADER = /* glsl */ `
     float pulse = 0.82 + 0.28 * sin(uTime * 2.6 + aPhase * 3.0);
     gl_PointSize = clamp((aScale * 34.0 * uPixelRatio * pulse) / max(-mvPosition.z, 1.5), 1.5, 42.0);
 
-    vColor = aColor;
+    vColor = mix(aDayColor, aColor, uThemeMix);
     vAlpha = smoothstep(26.0, 4.0, -mvPosition.z) * (0.55 + 0.45 * pulse);
   }
 `;
@@ -293,6 +316,8 @@ export const UltraWorldOverlay: React.FC<{ active: boolean; isDark?: boolean }> 
   const mountRef = useRef<HTMLDivElement>(null);
   const turbRef = useRef<SVGFETurbulenceElement>(null);
   const pulseRingRef = useRef<HTMLDivElement>(null);
+  const isDarkRef = useRef(isDark);
+  isDarkRef.current = isDark;
 
   useEffect(() => {
     if (!active) {
@@ -365,6 +390,8 @@ export const UltraWorldOverlay: React.FC<{ active: boolean; isDark?: boolean }> 
       uMouseSpeed: { value: 0 },
       uClickPos: { value: new THREE.Vector2(0.5, 0.5) },
       uClickAge: { value: 99 },
+      uThemeMix: { value: isDarkRef.current ? 1.0 : 0.0 },
+      uScroll: { value: 0 },
     };
 
     const auroraGeo = new THREE.PlaneGeometry(2, 2);
@@ -388,6 +415,7 @@ export const UltraWorldOverlay: React.FC<{ active: boolean; isDark?: boolean }> 
     const pScales = new Float32Array(PARTICLE_COUNT);
     const pPhases = new Float32Array(PARTICLE_COUNT);
     const pColors = new Float32Array(PARTICLE_COUNT * 3);
+    const pDayColors = new Float32Array(PARTICLE_COUNT * 3);
 
     const palette = [
       new THREE.Color('#38bdf8'), // electric cyan
@@ -395,6 +423,14 @@ export const UltraWorldOverlay: React.FC<{ active: boolean; isDark?: boolean }> 
       new THREE.Color('#818cf8'), // periwinkle indigo
       new THREE.Color('#c084fc'), // radiant violet
       new THREE.Color('#f472b6'), // prism magenta
+    ];
+
+    const dayPalette = [
+      new THREE.Color('#fde047'), // solar gold
+      new THREE.Color('#38bdf8'), // sunlit sky cyan
+      new THREE.Color('#fb923c'), // warm coral flare
+      new THREE.Color('#22d3ee'), // bright turquoise plasma
+      new THREE.Color('#fef08a'), // radiant solar pearl
     ];
 
     for (let i = 0; i < PARTICLE_COUNT; i++) {
@@ -415,6 +451,11 @@ export const UltraWorldOverlay: React.FC<{ active: boolean; isDark?: boolean }> 
       pColors[i * 3 + 0] = c.r;
       pColors[i * 3 + 1] = c.g;
       pColors[i * 3 + 2] = c.b;
+
+      const dc = dayPalette[i % dayPalette.length];
+      pDayColors[i * 3 + 0] = dc.r;
+      pDayColors[i * 3 + 1] = dc.g;
+      pDayColors[i * 3 + 2] = dc.b;
     }
 
     const particleGeo = new THREE.BufferGeometry();
@@ -422,6 +463,7 @@ export const UltraWorldOverlay: React.FC<{ active: boolean; isDark?: boolean }> 
     particleGeo.setAttribute('aScale', new THREE.BufferAttribute(pScales, 1));
     particleGeo.setAttribute('aPhase', new THREE.BufferAttribute(pPhases, 1));
     particleGeo.setAttribute('aColor', new THREE.BufferAttribute(pColors, 3));
+    particleGeo.setAttribute('aDayColor', new THREE.BufferAttribute(pDayColors, 3));
 
     const particleUniforms = {
       uTime: { value: 0 },
@@ -429,6 +471,7 @@ export const UltraWorldOverlay: React.FC<{ active: boolean; isDark?: boolean }> 
       uMouseWorld: { value: new THREE.Vector3(0, 0, 0) },
       uClickWorld: { value: new THREE.Vector3(0, 0, 0) },
       uClickAge: { value: 99 },
+      uThemeMix: { value: isDarkRef.current ? 1.0 : 0.0 },
     };
 
     const particleMat = new THREE.ShaderMaterial({
@@ -667,9 +710,9 @@ export const UltraWorldOverlay: React.FC<{ active: boolean; isDark?: boolean }> 
       }
     };
 
-    const handlePointerDown = (e: PointerEvent) => {
-      const nx = e.clientX / Math.max(width, 1);
-      const ny = 1.0 - e.clientY / Math.max(height, 1);
+    const triggerCosmicShockwaveAt = (clientX: number, clientY: number, energyBoost = 1.05) => {
+      const nx = clientX / Math.max(width, 1);
+      const ny = 1.0 - clientY / Math.max(height, 1);
       const cwX = (nx - 0.5) * 14.0;
       const cwY = (ny - 0.5) * 8.5;
       pointer.clickNormX = nx;
@@ -677,7 +720,7 @@ export const UltraWorldOverlay: React.FC<{ active: boolean; isDark?: boolean }> 
       pointer.clickWorldX = cwX;
       pointer.clickWorldY = cwY;
       pointer.clickAge = 0.001;
-      pointer.energy = Math.min(pointer.energy + 1.05, 1.85);
+      pointer.energy = Math.min(pointer.energy + energyBoost, 1.85);
 
       auroraUniforms.uClickPos.value.set(nx, ny);
       particleUniforms.uClickWorld.value.set(cwX, cwY, 0);
@@ -702,6 +745,10 @@ export const UltraWorldOverlay: React.FC<{ active: boolean; isDark?: boolean }> 
           aData.spinBoost += force * 0.9;
         }
       }
+    };
+
+    const handlePointerDown = (e: PointerEvent) => {
+      triggerCosmicShockwaveAt(e.clientX, e.clientY, 1.05);
 
       // Trigger crisp additive CSS optical pulse ring at click spot
       if (pulseRingRef.current) {
@@ -712,6 +759,11 @@ export const UltraWorldOverlay: React.FC<{ active: boolean; isDark?: boolean }> 
         void ring.offsetWidth;
         ring.classList.add('ultra-click-ring-active');
       }
+    };
+
+    const handleThemeBurst = (ev: Event) => {
+      const custom = ev as CustomEvent<{ x?: number; y?: number }>;
+      triggerCosmicShockwaveAt(custom.detail?.x ?? width * 0.5, custom.detail?.y ?? 42, 1.45);
     };
 
     const handleResize = () => {
@@ -738,6 +790,7 @@ export const UltraWorldOverlay: React.FC<{ active: boolean; isDark?: boolean }> 
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('touchmove', handleTouchMove, { passive: true });
     window.addEventListener('pointerdown', handlePointerDown, { passive: true });
+    window.addEventListener('b1m-theme-burst', handleThemeBurst);
 
     // ------------------------------------------------------------------
     // 8. Animation Loop + GPU Pacing Helper
@@ -750,6 +803,24 @@ export const UltraWorldOverlay: React.FC<{ active: boolean; isDark?: boolean }> 
     let lastFrameTime = clockStart;
     let planetSpinAngle = 0;
     let simTime = 0;
+    let themeMix = isDarkRef.current ? 1.0 : 0.0;
+    let scrollMix = 0;
+
+    // Pre-allocated color pairs for smooth Day <-> Night lighting & emissive morph (zero per-frame GC)
+    const cDayHelix = new THREE.Color(0xfde047);
+    const cNightHelix = new THREE.Color(0x67e8f9);
+    const cDayStreak = new THREE.Color(0xfef08a);
+    const cNightStreak = new THREE.Color(0xbae6fd);
+    const cDayHemiSky = new THREE.Color('#bae6fd');
+    const cNightHemiSky = new THREE.Color('#7dd3fc');
+    const cDayHemiGround = new THREE.Color('#0c4a6e');
+    const cNightHemiGround = new THREE.Color('#090d24');
+    const cDayKey = new THREE.Color('#fffbeb');
+    const cNightKey = new THREE.Color('#e0e7ff');
+    const cDayPointA = new THREE.Color('#fbbf24');
+    const cNightPointA = new THREE.Color('#38bdf8');
+    const cDayPointB = new THREE.Color('#22d3ee');
+    const cNightPointB = new THREE.Color('#a855f7');
 
     const afterDraw = (nextTick: () => void) => {
       if (disposed) return;
@@ -791,6 +862,16 @@ export const UltraWorldOverlay: React.FC<{ active: boolean; isDark?: boolean }> 
       // Advance dilated shader time faster during plasma surges
       simTime += dt * (1.0 + cosmicEnergy * 1.15);
 
+      // Smooth Day (Solar Heliosphere) <-> Night (Kerr Black Hole) cosmic metamorphosis
+      const targetThemeMix = isDarkRef.current ? 1.0 : 0.0;
+      themeMix = THREE.MathUtils.damp(themeMix, targetThemeMix, 3.2, dt);
+
+      // Scroll parallax depth across the 3D cosmos
+      const doc = document.documentElement;
+      const maxScroll = Math.max(doc.scrollHeight - window.innerHeight, 1);
+      const targetScroll = Math.min(Math.max((window.scrollY || doc.scrollTop || 0) / maxScroll, 0), 1);
+      scrollMix = THREE.MathUtils.damp(scrollMix, targetScroll, 5.5, dt);
+
       // Sync CSS radial spotlight variables for frosted glass surface sheen
       const rootStyle = document.documentElement.style;
       rootStyle.setProperty('--ultra-mx', `${pointer.px.toFixed(0)}px`);
@@ -810,17 +891,25 @@ export const UltraWorldOverlay: React.FC<{ active: boolean; isDark?: boolean }> 
       auroraUniforms.uMouse.value.set(pointer.normX, pointer.normY);
       auroraUniforms.uMouseSpeed.value = pointer.speed;
       auroraUniforms.uClickAge.value = pointer.clickAge;
+      auroraUniforms.uThemeMix.value = themeMix;
+      auroraUniforms.uScroll.value = scrollMix;
 
       const worldPtrX = (pointer.normX - 0.5) * 14.0;
       const worldPtrY = (pointer.normY - 0.5) * 8.5;
       particleUniforms.uTime.value = simTime;
       particleUniforms.uMouseWorld.value.set(worldPtrX, worldPtrY, 0);
       particleUniforms.uClickAge.value = pointer.clickAge;
+      particleUniforms.uThemeMix.value = themeMix;
 
-      // Dynamic 3D Camera Flight, Roll Tilt & Warp FOV on fast motion/clicks
+      // Dynamic 3D Camera Flight, Scroll Depth Glide, Roll Tilt & Warp FOV
       camera.position.x = THREE.MathUtils.damp(camera.position.x, worldPtrX * 0.16, 4.2, dt);
-      camera.position.y = THREE.MathUtils.damp(camera.position.y, worldPtrY * 0.15 + 0.25, 4.2, dt);
-      camera.lookAt(worldPtrX * 0.04, worldPtrY * 0.04, -1.8);
+      camera.position.y = THREE.MathUtils.damp(
+        camera.position.y,
+        worldPtrY * 0.15 + 0.25 - scrollMix * 1.1,
+        4.2,
+        dt
+      );
+      camera.lookAt(worldPtrX * 0.04, worldPtrY * 0.04 - scrollMix * 0.55, -1.8);
       camera.rotation.z = THREE.MathUtils.damp(camera.rotation.z, -pointer.velX * 0.032, 6.0, dt);
 
       const targetFov = 52 + cosmicEnergy * 3.6;
@@ -829,16 +918,23 @@ export const UltraWorldOverlay: React.FC<{ active: boolean; isDark?: boolean }> 
         camera.updateProjectionMatrix();
       }
 
-      // Expressive "Emotional" Kerr Black Hole Singularity tracking cursor + plasma surge
+      // Dual-State Core: Radiant Solar Photosphere (Day) <-> Kerr Black Hole Singularity (Night)
+      singularity.horizonMaterial.uniforms.uTime.value = simTime;
+      singularity.horizonMaterial.uniforms.uEnergy.value = cosmicEnergy;
+      singularity.horizonMaterial.uniforms.uThemeMix.value = themeMix;
       singularity.diskMaterial.uniforms.uTime.value = simTime;
       singularity.diskMaterial.uniforms.uEnergy.value = cosmicEnergy;
+      singularity.diskMaterial.uniforms.uThemeMix.value = themeMix;
       singularity.lensingArcMaterial.uniforms.uTime.value = simTime;
       singularity.lensingArcMaterial.uniforms.uEnergy.value = cosmicEnergy;
+      singularity.lensingArcMaterial.uniforms.uThemeMix.value = themeMix;
       singularity.haloMaterial.uniforms.uTime.value = simTime;
       singularity.haloMaterial.uniforms.uEnergy.value = cosmicEnergy;
+      singularity.haloMaterial.uniforms.uThemeMix.value = themeMix;
       singularity.jetMaterials.forEach((jm) => {
         jm.uniforms.uTime.value = simTime;
         jm.uniforms.uEnergy.value = cosmicEnergy;
+        jm.uniforms.uThemeMix.value = themeMix;
       });
       singularity.group.position.x = THREE.MathUtils.damp(
         singularity.group.position.x,
@@ -848,7 +944,7 @@ export const UltraWorldOverlay: React.FC<{ active: boolean; isDark?: boolean }> 
       );
       singularity.group.position.y = THREE.MathUtils.damp(
         singularity.group.position.y,
-        0.35 + Math.sin(elapsed * 0.6) * 0.18 - worldPtrY * 0.06,
+        0.35 + Math.sin(elapsed * 0.6) * 0.18 - worldPtrY * 0.06 + scrollMix * 0.45,
         4.5,
         dt
       );
@@ -868,19 +964,23 @@ export const UltraWorldOverlay: React.FC<{ active: boolean; isDark?: boolean }> 
       singularity.helixGroup.rotation.y += dt * (0.75 + cosmicEnergy * 2.8);
       singularity.helixGroup.scale.setScalar(1.0 + cosmicEnergy * 0.14);
       singularity.helixMaterial.opacity = Math.min(0.36 + cosmicEnergy * 0.42, 0.92);
+      singularity.helixMaterial.color.lerpColors(cDayHelix, cNightHelix, themeMix);
 
-      // Expressive Banded Gas-Giant Exoplanet & Cassini Rings reacting to cursor & energy
+      // Expressive Banded Gas-Giant Exoplanet & Cassini Rings reacting to cursor & theme
       planetSpinAngle += dt * (0.11 + cosmicEnergy * 0.45);
       exoplanet.planetMesh.rotation.y = planetSpinAngle;
       if (exoplanet.planetMaterial.userData.shader) {
         exoplanet.planetMaterial.userData.shader.uniforms.uTime.value = simTime;
+        exoplanet.planetMaterial.userData.shader.uniforms.uThemeMix.value = themeMix;
       }
       exoplanet.atmoMaterial.uniforms.uEnergy.value = cosmicEnergy;
+      exoplanet.atmoMaterial.uniforms.uThemeMix.value = themeMix;
       exoplanet.ringMaterial.uniforms.uEnergy.value = cosmicEnergy;
       exoplanet.ringMaterial.uniforms.uTime.value = simTime;
+      exoplanet.ringMaterial.uniforms.uThemeMix.value = themeMix;
       exoplanet.group.position.y = THREE.MathUtils.damp(
         exoplanet.group.position.y,
-        1.85 + Math.cos(elapsed * 0.42) * 0.15 - worldPtrY * 0.045,
+        1.85 + Math.cos(elapsed * 0.42) * 0.15 - worldPtrY * 0.045 - scrollMix * 0.35,
         3.8,
         dt
       );
@@ -899,6 +999,7 @@ export const UltraWorldOverlay: React.FC<{ active: boolean; isDark?: boolean }> 
       exoplanet.ringMaterial.uniforms.uPlanetCenter.value.copy(exoplanet.group.position);
 
       // Update 3D Expanding Gravitational Shockwave Ring
+      shockwave.material.uniforms.uThemeMix.value = themeMix;
       if (pointer.clickAge > 0 && pointer.clickAge < 1.35) {
         const p = pointer.clickAge / 1.35;
         shockwave.material.uniforms.uProgress.value = p;
@@ -912,8 +1013,9 @@ export const UltraWorldOverlay: React.FC<{ active: boolean; isDark?: boolean }> 
         const w = nebulaWisps[i];
         w.material.uniforms.uTime.value = simTime;
         w.material.uniforms.uEnergy.value = cosmicEnergy;
+        w.material.uniforms.uThemeMix.value = themeMix;
         const targetX = w.baseX + Math.sin(elapsed * 0.22 + w.driftPhase) * 0.62 - worldPtrX * 0.08;
-        const targetY = w.baseY + Math.cos(elapsed * 0.18 + w.driftPhase) * 0.42 - worldPtrY * 0.08;
+        const targetY = w.baseY + Math.cos(elapsed * 0.18 + w.driftPhase) * 0.42 - worldPtrY * 0.08 - scrollMix * 0.5;
         w.mesh.position.x = THREE.MathUtils.damp(w.mesh.position.x, targetX, 3.2, dt);
         w.mesh.position.y = THREE.MathUtils.damp(w.mesh.position.y, targetY, 3.2, dt);
       }
@@ -1020,17 +1122,28 @@ export const UltraWorldOverlay: React.FC<{ active: boolean; isDark?: boolean }> 
       }
       streaksMesh.instanceMatrix.needsUpdate = true;
 
-      // Orbit accretion lights + dynamic cursor key light
+      // Orbit accretion lights + dynamic Day/Night cosmic lighting rig
+      streakMat.color.lerpColors(cDayStreak, cNightStreak, themeMix);
+      hemiLight.color.lerpColors(cDayHemiSky, cNightHemiSky, themeMix);
+      hemiLight.groundColor.lerpColors(cDayHemiGround, cNightHemiGround, themeMix);
+      hemiLight.intensity = THREE.MathUtils.lerp(1.15, 0.72, themeMix);
+      starKeyLight.color.lerpColors(cDayKey, cNightKey, themeMix);
+      starKeyLight.intensity = THREE.MathUtils.lerp(3.1, 2.45, themeMix);
+
+      lightCyan.color.lerpColors(cDayPointA, cNightPointA, themeMix);
       lightCyan.position.set(bhX + Math.cos(simTime * 0.65) * 2.4, bhY + Math.sin(simTime * 0.75) * 1.6, -1.2);
-      lightCyan.intensity = 24 + cosmicEnergy * 24;
+      lightCyan.intensity = THREE.MathUtils.lerp(30, 24, themeMix) + cosmicEnergy * 24;
+      lightViolet.color.lerpColors(cDayPointB, cNightPointB, themeMix);
       lightViolet.position.set(Math.sin(elapsed * 0.45) * -5.2, Math.cos(elapsed * 0.55) * 2.8, 2.5);
       lightViolet.intensity = 18 + cosmicEnergy * 18;
+      lightCursor.color.lerpColors(cDayPointA, cNightPointA, themeMix);
       lightCursor.position.set(worldPtrX * 0.85, worldPtrY * 0.85, 4.2);
       lightCursor.intensity = 16 + cosmicEnergy * 32;
 
       // Dynamic Bloom & Chromatic Aberration Surge
       if (bloomPass) {
-        bloomPass.strength = THREE.MathUtils.damp(bloomPass.strength, 0.62 + cosmicEnergy * 0.34, 6.0, dt);
+        const baseBloom = THREE.MathUtils.lerp(0.74, 0.62, themeMix);
+        bloomPass.strength = THREE.MathUtils.damp(bloomPass.strength, baseBloom + cosmicEnergy * 0.34, 6.0, dt);
       }
       if (chromaticPass) {
         const clickSpike = pointer.clickAge < 1.0 ? (1.0 - pointer.clickAge) * 0.0055 : 0;
@@ -1062,6 +1175,7 @@ export const UltraWorldOverlay: React.FC<{ active: boolean; isDark?: boolean }> 
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('b1m-theme-burst', handleThemeBurst);
 
       document.documentElement.style.removeProperty('--ultra-mx');
       document.documentElement.style.removeProperty('--ultra-my');

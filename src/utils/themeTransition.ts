@@ -3,16 +3,6 @@ import { GraphicsTier } from '../types';
 
 export type ThemeMode = 'light' | 'dark';
 
-interface ViewTransitionLike {
-  ready: Promise<void>;
-  finished: Promise<void>;
-  skipTransition?: () => void;
-}
-
-type DocumentWithVT = Document & {
-  startViewTransition?: (updateCallback: () => void | Promise<void>) => ViewTransitionLike;
-};
-
 export interface ThemeClickCoords {
   clientX: number;
   clientY: number;
@@ -76,189 +66,57 @@ export const resolveThemeClickOrigin = (
     return lastPointerCoords;
   }
 
-  return { clientX: Math.round(vw * 0.5), clientY: 36 };
+  return { clientX: Math.round(vw * 0.5), clientY: 42 };
 };
 
-let activeTransition: ViewTransitionLike | null = null;
-let cleanupTimer: number | null = null;
-let fallbackTimer: number | null = null;
+const CANVAS_ID = 'b1m-celestial-morph';
+let activeRaf = 0;
 
-const STAGE_IDS = {
-  wave: 'b1m-vt-wave-ring',
-  burst: 'b1m-vt-origin-burst',
-  beam: 'b1m-vt-prism-beam',
-  fallback: 'b1m-vt-fallback-stage',
-} as const;
+interface MorphStar {
+  x: number;
+  y: number;
+  r: number;
+  twinklePhase: number;
+  twinkleSpeed: number;
+  hue: number;
+  threshold: number;
+}
 
-const removeStageNodes = () => {
-  Object.values(STAGE_IDS).forEach((id) => {
-    const el = document.getElementById(id);
-    if (el && el.parentNode) {
-      el.parentNode.removeChild(el);
-    }
-  });
-};
+interface MorphMeteor {
+  startX: number;
+  startY: number;
+  vx: number;
+  vy: number;
+  delay: number;
+  duration: number;
+  len: number;
+  hue: number;
+}
 
-const buildWaveRingSvg = (dir: 'to-dark' | 'to-light', tier: GraphicsTier): string => {
-  const isDark = dir === 'to-dark';
-  const isLite = tier === 'lite';
+interface MorphMote {
+  angle: number;
+  distFactor: number;
+  speed: number;
+  size: number;
+  phase: number;
+  hue: number;
+}
 
-  if (isDark) {
-    const accentA = isLite ? '#10b981' : tier === 'high' ? '#22d3ee' : '#38bdf8';
-    const accentB = isLite ? '#38bdf8' : '#818cf8';
-    return `
-      <svg viewBox="0 0 320 320" width="320" height="320" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:100%;overflow:visible;">
-        <defs>
-          <linearGradient id="b1m-wave-dark-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stop-color="${accentA}" stop-opacity="0.95" />
-            <stop offset="50%" stop-color="#e0f2fe" stop-opacity="0.98" />
-            <stop offset="100%" stop-color="${accentB}" stop-opacity="0.95" />
-          </linearGradient>
-        </defs>
-        ${
-          isLite
-            ? ''
-            : `<circle cx="160" cy="160" r="151" stroke="${accentA}" stroke-width="10" stroke-opacity="0.22" />`
-        }
-        <circle cx="160" cy="160" r="151" stroke="url(#b1m-wave-dark-grad)" stroke-width="${isLite ? '2.6' : '3.2'}" />
-        <circle cx="160" cy="160" r="139" stroke="${accentB}" stroke-width="1.35" stroke-opacity="0.68" stroke-dasharray="22 12 6 12" />
-        <circle cx="160" cy="160" r="127" stroke="#f8fafc" stroke-width="0.9" stroke-opacity="0.4" stroke-dasharray="4 16" />
-      </svg>
-    `;
+const easeInOutCubic = (t: number) =>
+  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+const easeOutQuart = (t: number) => 1 - Math.pow(1 - t, 4);
+
+const clamp01 = (v: number) => (v < 0 ? 0 : v > 1 ? 1 : v);
+
+const removeMorphCanvas = () => {
+  if (activeRaf) {
+    cancelAnimationFrame(activeRaf);
+    activeRaf = 0;
   }
-
-  // Solar Prism Dawn (to-light)
-  const gold = '#fbbf24';
-  const coral = '#fb923c';
-  const sky = '#38bdf8';
-  return `
-    <svg viewBox="0 0 320 320" width="320" height="320" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:100%;overflow:visible;">
-      <defs>
-        <linearGradient id="b1m-wave-light-grad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="${gold}" stop-opacity="0.98" />
-          <stop offset="45%" stop-color="#ffffff" stop-opacity="1" />
-          <stop offset="100%" stop-color="${sky}" stop-opacity="0.95" />
-        </linearGradient>
-      </defs>
-      ${
-        isLite
-          ? ''
-          : `<circle cx="160" cy="160" r="151" stroke="${gold}" stroke-width="10" stroke-opacity="0.26" />`
-      }
-      <circle cx="160" cy="160" r="151" stroke="url(#b1m-wave-light-grad)" stroke-width="${isLite ? '2.6' : '3.4'}" />
-      <circle cx="160" cy="160" r="138" stroke="${coral}" stroke-width="1.4" stroke-opacity="0.72" stroke-dasharray="18 10 8 10" />
-      <circle cx="160" cy="160" r="126" stroke="${sky}" stroke-width="1" stroke-opacity="0.45" stroke-dasharray="5 14" />
-    </svg>
-  `;
-};
-
-const buildOriginBurstSvg = (dir: 'to-dark' | 'to-light', tier: GraphicsTier): string => {
-  const isDark = dir === 'to-dark';
-  const ticks = Array.from({ length: 16 }, (_, idx) => {
-    const angle = (idx * 360) / 16;
-    const isMajor = idx % 4 === 0;
-    const r1 = isMajor ? 56 : 62;
-    const r2 = isMajor ? 82 : 74;
-    const rad = (angle * Math.PI) / 180;
-    const x1 = (110 + Math.cos(rad) * r1).toFixed(2);
-    const y1 = (110 + Math.sin(rad) * r1).toFixed(2);
-    const x2 = (110 + Math.cos(rad) * r2).toFixed(2);
-    const y2 = (110 + Math.sin(rad) * r2).toFixed(2);
-    const stroke = isDark
-      ? isMajor
-        ? tier === 'lite'
-          ? '#34d399'
-          : '#38bdf8'
-        : '#818cf8'
-      : isMajor
-      ? '#f59e0b'
-      : '#38bdf8';
-    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="${isMajor ? '2.2' : '1.3'}" stroke-linecap="round" stroke-opacity="${isMajor ? '0.95' : '0.65'}" />`;
-  }).join('');
-
-  if (isDark) {
-    const coreColor = tier === 'lite' ? '#10b981' : '#38bdf8';
-    return `
-      <svg viewBox="0 0 220 220" width="220" height="220" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:100%;">
-        <circle cx="110" cy="110" r="92" stroke="${coreColor}" stroke-width="1.5" stroke-opacity="0.55" stroke-dasharray="14 8" />
-        <circle cx="110" cy="110" r="68" stroke="#818cf8" stroke-width="1.2" stroke-opacity="0.45" />
-        ${ticks}
-        <path d="M126 76C106.5 76 91 91.5 91 111C91 130.5 106.5 146 126 146C111.5 144.5 101 130 101 111C101 92 111.5 77.5 126 76Z" fill="#e0f2fe" />
-        <path d="M110 86L113.5 106.5L134 110L113.5 113.5L110 134L106.5 113.5L86 110L106.5 106.5L110 86Z" fill="${coreColor}" fill-opacity="0.88" />
-      </svg>
-    `;
-  }
-
-  return `
-    <svg viewBox="0 0 220 220" width="220" height="220" fill="none" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;height:100%;">
-      <circle cx="110" cy="110" r="92" stroke="#fbbf24" stroke-width="1.6" stroke-opacity="0.65" stroke-dasharray="16 8" />
-      <circle cx="110" cy="110" r="68" stroke="#38bdf8" stroke-width="1.2" stroke-opacity="0.5" />
-      ${ticks}
-      <path d="M110 74L116 102L144 96L118 110L144 124L116 118L110 146L104 118L76 124L102 110L76 96L104 102L110 74Z" fill="#fbbf24" fill-opacity="0.95" />
-      <circle cx="110" cy="110" r="14" fill="#ffffff" />
-      <circle cx="110" cy="110" r="22" stroke="#fb923c" stroke-width="1.5" stroke-opacity="0.7" />
-    </svg>
-  `;
-};
-
-const getDurationForTier = (tier: GraphicsTier, dir: 'to-dark' | 'to-light'): number => {
-  if (dir === 'to-dark') {
-    switch (tier) {
-      case 'lite':
-        return 560;
-      case 'medium':
-        return 680;
-      case 'high':
-        return 760;
-      case 'ultra':
-        return 840;
-    }
-  }
-  switch (tier) {
-    case 'lite':
-      return 540;
-    case 'medium':
-      return 650;
-    case 'high':
-      return 740;
-    case 'ultra':
-      return 820;
-  }
-};
-
-const mountVisualStage = (
-  dir: 'to-dark' | 'to-light',
-  tier: GraphicsTier,
-  useViewTransitionNames: boolean
-) => {
-  removeStageNodes();
-
-  const wave = document.createElement('div');
-  wave.id = STAGE_IDS.wave;
-  wave.className = 'theme-fx-gpu b1m-vt-wave-node';
-  if (useViewTransitionNames) {
-    wave.style.viewTransitionName = 'theme-wave-ring';
-  }
-  wave.innerHTML = buildWaveRingSvg(dir, tier);
-  document.body.appendChild(wave);
-
-  const burst = document.createElement('div');
-  burst.id = STAGE_IDS.burst;
-  burst.className = 'theme-fx-gpu b1m-vt-burst-node';
-  if (useViewTransitionNames) {
-    burst.style.viewTransitionName = 'theme-origin-burst';
-  }
-  burst.innerHTML = buildOriginBurstSvg(dir, tier);
-  document.body.appendChild(burst);
-
-  if (tier !== 'lite') {
-    const beam = document.createElement('div');
-    beam.id = STAGE_IDS.beam;
-    beam.className = `theme-fx-gpu b1m-vt-beam-node ${dir === 'to-dark' ? 'is-dark' : 'is-light'}`;
-    if (useViewTransitionNames) {
-      beam.style.viewTransitionName = 'theme-prism-beam';
-    }
-    document.body.appendChild(beam);
+  const existing = document.getElementById(CANVAS_ID);
+  if (existing && existing.parentNode) {
+    existing.parentNode.removeChild(existing);
   }
 };
 
@@ -277,15 +135,7 @@ export const triggerThemeTransition = ({
     ((root.dataset.graphics as GraphicsTier | undefined) ?? 'medium');
 
   const { clientX, clientY } = resolveThemeClickOrigin(event);
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
-  const maxRadius = Math.hypot(Math.max(clientX, vw - clientX), Math.max(clientY, vh - clientY));
-  const offsetX = clientX - vw / 2;
-  const offsetY = clientY - vh / 2;
-  const ringScale = Math.max(2, (maxRadius * 2) / 320);
-
   const dir: 'to-dark' | 'to-light' = nextTheme === 'dark' ? 'to-dark' : 'to-light';
-  const durationMs = getDurationForTier(activeTier, dir);
 
   // Notify canvas engines (OceanPhysicsOverlay / UltraWorldOverlay) for synchronized ripple burst
   try {
@@ -295,11 +145,6 @@ export const triggerThemeTransition = ({
       })
     );
   } catch {}
-
-  const prefersReducedMotion =
-    typeof window !== 'undefined' &&
-    window.matchMedia &&
-    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const applyRootThemeSync = () => {
     if (nextTheme === 'dark') {
@@ -315,101 +160,518 @@ export const triggerThemeTransition = ({
     });
   };
 
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
   if (prefersReducedMotion) {
+    removeMorphCanvas();
     applyRootThemeSync();
     return;
   }
 
-  // Cancel any in-flight transition cleanly so rapid clicks never glitch
-  if (cleanupTimer !== null) {
-    window.clearTimeout(cleanupTimer);
-    cleanupTimer = null;
+  // Clean up any in-flight morph canvas before starting a new celestial simulation
+  removeMorphCanvas();
+
+  const isLite = activeTier === 'lite';
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const dpr = isLite ? 1 : Math.min(window.devicePixelRatio || 1.5, 2);
+
+  const canvas = document.createElement('canvas');
+  canvas.id = CANVAS_ID;
+  canvas.className = 'theme-fx-gpu';
+  canvas.setAttribute('aria-hidden', 'true');
+  canvas.style.cssText = [
+    'position:fixed',
+    'inset:0',
+    'width:100vw',
+    'height:100vh',
+    'pointer-events:none',
+    'z-index:2147483000',
+    'display:block',
+  ].join(';');
+  canvas.width = Math.max(1, Math.floor(vw * dpr));
+  canvas.height = Math.max(1, Math.floor(vh * dpr));
+
+  const ctx = canvas.getContext('2d', { alpha: true });
+  if (!ctx) {
+    applyRootThemeSync();
+    return;
   }
-  if (fallbackTimer !== null) {
-    window.clearTimeout(fallbackTimer);
-    fallbackTimer = null;
-  }
-  if (activeTransition?.skipTransition) {
-    try {
-      activeTransition.skipTransition();
-    } catch {}
-    activeTransition = null;
-  }
 
-  root.style.setProperty('--vt-x', `${Math.round(clientX)}px`);
-  root.style.setProperty('--vt-y', `${Math.round(clientY)}px`);
-  root.style.setProperty('--vt-r', `${Math.ceil(maxRadius)}px`);
-  root.style.setProperty('--vt-offset-x', `${offsetX.toFixed(1)}px`);
-  root.style.setProperty('--vt-offset-y', `${offsetY.toFixed(1)}px`);
-  root.style.setProperty('--vt-ring-scale', `${ringScale.toFixed(3)}`);
-  root.style.setProperty('--vt-duration', `${durationMs}ms`);
-  root.dataset.vtDir = dir;
-  root.dataset.vtTier = activeTier;
+  document.body.appendChild(canvas);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const docWithVT = document as DocumentWithVT;
+  const durationMs =
+    dir === 'to-dark'
+      ? isLite
+        ? 1050
+        : activeTier === 'ultra'
+        ? 1450
+        : 1320
+      : isLite
+      ? 1000
+      : activeTier === 'ultra'
+      ? 1400
+      : 1280;
 
-  if (typeof docWithVT.startViewTransition === 'function') {
-    root.classList.add('theme-animating');
-    try {
-      const vt = docWithVT.startViewTransition(() => {
-        applyRootThemeSync();
-        mountVisualStage(dir, activeTier, true);
-      });
-      activeTransition = vt;
+  const maxRadius = Math.hypot(Math.max(clientX, vw - clientX), Math.max(clientY, vh - clientY)) * 1.12;
+  const flipPoint = 0.44;
+  let themeFlipped = false;
 
-      // Once snapshots are captured into GPU memory, remove live stage DOM nodes immediately
-      // so zero residual frame flash can occur when ::view-transition unmounts.
-      vt.ready
-        .then(() => {
-          removeStageNodes();
-        })
-        .catch(() => {
-          removeStageNodes();
-        });
+  // Deterministic seeded starfield, meteors & motes
+  let seed = dir === 'to-dark' ? 42913 : 91837;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
 
-      vt.finished
-        .catch(() => {})
-        .finally(() => {
-          if (activeTransition === vt) {
-            activeTransition = null;
-          }
-          removeStageNodes();
-          root.classList.remove('theme-animating');
-          delete root.dataset.vtDir;
-          delete root.dataset.vtTier;
-        });
+  const starCount = isLite ? 48 : activeTier === 'medium' ? 110 : 165;
+  const stars: MorphStar[] = Array.from({ length: starCount }, () => {
+    const sx = rand() * vw;
+    const sy = rand() * vh;
+    const distNorm = Math.hypot(sx - clientX, sy - clientY) / maxRadius;
+    return {
+      x: sx,
+      y: sy,
+      r: isLite ? 0.9 + rand() * 1.3 : 0.8 + rand() * 2.1,
+      twinklePhase: rand() * Math.PI * 2,
+      twinkleSpeed: 4 + rand() * 8,
+      hue: 192 + rand() * 68,
+      threshold: clamp01(distNorm * 0.72),
+    };
+  });
 
-      // Safety failsafe timer in case browser stalls finished promise
-      cleanupTimer = window.setTimeout(() => {
-        removeStageNodes();
-        root.classList.remove('theme-animating');
-        delete root.dataset.vtDir;
-        delete root.dataset.vtTier;
-      }, durationMs + 350);
+  const meteorCount = isLite ? 3 : 8;
+  const meteors: MorphMeteor[] = Array.from({ length: meteorCount }, (_, i) => ({
+    startX: vw * (0.15 + rand() * 0.8),
+    startY: vh * (0.04 + rand() * 0.36),
+    vx: -(420 + rand() * 380),
+    vy: 200 + rand() * 220,
+    delay: 0.24 + (i / meteorCount) * 0.36,
+    duration: 0.26 + rand() * 0.14,
+    len: 75 + rand() * 90,
+    hue: 190 + rand() * 55,
+  }));
 
-      return;
-    } catch {
-      removeStageNodes();
-      root.classList.remove('theme-animating');
+  const moteCount = isLite ? 28 : 76;
+  const motes: MorphMote[] = Array.from({ length: moteCount }, () => ({
+    angle: rand() * Math.PI * 2,
+    distFactor: 0.08 + rand() * 0.95,
+    speed: 0.6 + rand() * 0.9,
+    size: 1.2 + rand() * 2.8,
+    phase: rand() * Math.PI * 2,
+    hue: dir === 'to-dark' ? 195 + rand() * 65 : 34 + rand() * 165,
+  }));
+
+  // Celestial orb anchor: sits near click origin or glides gracefully toward upper sky arc
+  const skyTargetX = clamp01(clientX / vw) * vw * 0.72 + vw * 0.14;
+  const skyTargetY = Math.min(Math.max(clientY, vh * 0.14), vh * 0.42);
+  const startTime = performance.now();
+
+  const drawDiffractionFlare = (
+    cx: number,
+    cy: number,
+    radius: number,
+    alpha: number,
+    rot: number,
+    primaryRgb: string,
+    secondaryRgb: string
+  ) => {
+    if (alpha <= 0.01) return;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(rot);
+
+    // Anamorphic horizontal & vertical star-spikes
+    const spikeLen = radius * 3.8;
+    const hGrad = ctx.createLinearGradient(-spikeLen, 0, spikeLen, 0);
+    hGrad.addColorStop(0, `rgba(${secondaryRgb}, 0)`);
+    hGrad.addColorStop(0.35, `rgba(${secondaryRgb}, ${(alpha * 0.45).toFixed(3)})`);
+    hGrad.addColorStop(0.5, `rgba(255, 255, 255, ${(alpha * 0.95).toFixed(3)})`);
+    hGrad.addColorStop(0.65, `rgba(${secondaryRgb}, ${(alpha * 0.45).toFixed(3)})`);
+    hGrad.addColorStop(1, `rgba(${secondaryRgb}, 0)`);
+    ctx.fillStyle = hGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, spikeLen, Math.max(1.5, radius * 0.09), 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const vGrad = ctx.createLinearGradient(0, -spikeLen * 0.75, 0, spikeLen * 0.75);
+    vGrad.addColorStop(0, `rgba(${primaryRgb}, 0)`);
+    vGrad.addColorStop(0.5, `rgba(255, 255, 255, ${(alpha * 0.85).toFixed(3)})`);
+    vGrad.addColorStop(1, `rgba(${primaryRgb}, 0)`);
+    ctx.fillStyle = vGrad;
+    ctx.beginPath();
+    ctx.ellipse(0, 0, Math.max(1.5, radius * 0.07), spikeLen * 0.75, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Diagonal secondary cross-flare
+    if (!isLite) {
+      ctx.rotate(Math.PI / 4);
+      ctx.fillStyle = `rgba(${primaryRgb}, ${(alpha * 0.25).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, spikeLen * 0.52, Math.max(1.1, radius * 0.045), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.beginPath();
+      ctx.ellipse(0, 0, Math.max(1.1, radius * 0.045), spikeLen * 0.52, 0, 0, Math.PI * 2);
+      ctx.fill();
     }
-  }
+    ctx.restore();
+  };
 
-  // Fallback GPU-composited wave curtain if View Transitions API is unavailable
-  applyRootThemeSync();
-  const stage = document.createElement('div');
-  stage.id = STAGE_IDS.fallback;
-  stage.className = `theme-fx-gpu b1m-vt-fallback-stage ${dir}`;
-  stage.innerHTML = `
-    <div class="theme-fx-gpu b1m-vt-fallback-wave">${buildWaveRingSvg(dir, activeTier)}</div>
-    <div class="theme-fx-gpu b1m-vt-fallback-burst">${buildOriginBurstSvg(dir, tierSafe(activeTier))}</div>
-  `;
-  document.body.appendChild(stage);
+  const renderToDark = (p: number) => {
+    // 1. Expanding Atmospheric Twilight-to-Midnight Terminator Sphere
+    // Phase A (0 -> 0.46): wavefront sweeps across entire screen, darkening sky behind Rayleigh sunset arc
+    // Phase B (0.46 -> 1.0): dark night veil dissolves cleanly to reveal dark mode UI underneath
+    const sweepP = easeOutQuart(clamp01(p / 0.52));
+    const revealFade = p < 0.45 ? 1 : 1 - easeInOutCubic(clamp01((p - 0.45) / 0.55));
+    const waveR = Math.max(12, sweepP * maxRadius);
 
-  fallbackTimer = window.setTimeout(() => {
-    removeStageNodes();
-    delete root.dataset.vtDir;
-    delete root.dataset.vtTier;
-  }, durationMs + 80);
+    // Outer twilight atmospheric halo & warm dusk -> indigo -> obsidian sky gradient
+    const veilAlpha = (p < 0.46 ? Math.min(1, 0.72 + sweepP * 0.28) : revealFade) * 0.96;
+    if (veilAlpha > 0.005) {
+      const grad = ctx.createRadialGradient(
+        clientX,
+        clientY,
+        Math.max(0, waveR * 0.12),
+        clientX,
+        clientY,
+        waveR
+      );
+      grad.addColorStop(0, `rgba(2, 6, 23, ${(veilAlpha * 0.94).toFixed(3)})`);
+      grad.addColorStop(0.58, `rgba(15, 23, 58, ${(veilAlpha * 0.90).toFixed(3)})`);
+      grad.addColorStop(0.79, `rgba(67, 56, 202, ${(veilAlpha * 0.68).toFixed(3)})`);
+      grad.addColorStop(0.90, `rgba(225, 29, 72, ${(veilAlpha * 0.46).toFixed(3)})`);
+      grad.addColorStop(0.96, `rgba(251, 191, 36, ${(veilAlpha * 0.36).toFixed(3)})`);
+      grad.addColorStop(1, 'rgba(251, 191, 36, 0)');
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(clientX, clientY, waveR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // If sweep has already reached screen edges before flip completes, ensure full viewport cosmic cover
+      if (p >= 0.36 && p <= 0.62) {
+        const blanket =
+          p < 0.46
+            ? easeInOutCubic((p - 0.36) / 0.10) * 0.45
+            : (1 - easeInOutCubic((p - 0.46) / 0.16)) * 0.45;
+        ctx.fillStyle = `rgba(3, 7, 22, ${blanket.toFixed(3)})`;
+        ctx.fillRect(0, 0, vw, vh);
+      }
+    }
+
+    // 2. Crisp Terminator Shockwave Arcs
+    if (sweepP < 0.99) {
+      const ringAlpha = (1 - sweepP * 0.85) * 0.92;
+      ctx.save();
+      ctx.strokeStyle = `rgba(125, 211, 252, ${ringAlpha.toFixed(3)})`;
+      ctx.lineWidth = isLite ? 2.2 : 3.2;
+      ctx.beginPath();
+      ctx.arc(clientX, clientY, waveR * 0.96, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (!isLite) {
+        ctx.strokeStyle = `rgba(251, 191, 36, ${(ringAlpha * 0.55).toFixed(3)})`;
+        ctx.lineWidth = 1.4;
+        ctx.setLineDash([18, 12, 6, 12]);
+        ctx.beginPath();
+        ctx.arc(clientX, clientY, waveR * 0.92, p * 1.4, p * 1.4 + Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 3. Twinkling Constellation Stars appearing in the encroaching night shadow
+    const starGlobalAlpha = p < 0.2 ? p / 0.2 : 1 - easeInOutCubic(clamp01((p - 0.52) / 0.48));
+    if (starGlobalAlpha > 0.02) {
+      for (let i = 0; i < stars.length; i++) {
+        const s = stars[i];
+        if (sweepP < s.threshold) continue;
+        const localFade = clamp01((sweepP - s.threshold) / 0.18);
+        const twinkle = 0.45 + 0.55 * Math.sin(p * s.twinkleSpeed * Math.PI + s.twinklePhase);
+        const a = starGlobalAlpha * localFade * twinkle;
+        if (a <= 0.02) continue;
+
+        ctx.fillStyle = `hsla(${s.hue}, 92%, 86%, ${a.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        if (!isLite && s.r > 2.0) {
+          ctx.fillStyle = `rgba(255, 255, 255, ${(a * 0.7).toFixed(3)})`;
+          ctx.fillRect(s.x - s.r * 2.2, s.y - 0.45, s.r * 4.4, 0.9);
+          ctx.fillRect(s.x - 0.45, s.y - s.r * 2.2, 0.9, s.r * 4.4);
+        }
+      }
+    }
+
+    // 4. Total Solar Eclipse & Diamond-Ring Corona Event
+    const orbProgress = easeInOutCubic(clamp01(p / 0.85));
+    const orbX = clientX + (skyTargetX - clientX) * orbProgress * 0.45;
+    const orbY = clientY + (skyTargetY - clientY) * orbProgress * 0.45;
+    const orbRadius = isLite ? 34 : 46;
+    const orbFade = p < 0.12 ? p / 0.12 : 1 - easeInOutCubic(clamp01((p - 0.58) / 0.42));
+
+    if (orbFade > 0.02) {
+      // Totality peak around p = 0.42
+      const totality = Math.exp(-Math.pow((p - 0.42) * 5.2, 2));
+
+      // Outer coronal glow
+      const coronaR = orbRadius * (2.6 + totality * 1.9);
+      const coronaGrad = ctx.createRadialGradient(orbX, orbY, orbRadius * 0.7, orbX, orbY, coronaR);
+      coronaGrad.addColorStop(0, `rgba(224, 242, 254, ${(orbFade * (0.45 + totality * 0.45)).toFixed(3)})`);
+      coronaGrad.addColorStop(0.28, `rgba(56, 189, 248, ${(orbFade * (0.35 + totality * 0.4)).toFixed(3)})`);
+      coronaGrad.addColorStop(0.62, `rgba(129, 140, 248, ${(orbFade * 0.22).toFixed(3)})`);
+      coronaGrad.addColorStop(1, 'rgba(2, 6, 23, 0)');
+      ctx.fillStyle = coronaGrad;
+      ctx.beginPath();
+      ctx.arc(orbX, orbY, coronaR, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sun disc behind the Moon
+      ctx.fillStyle = `rgba(254, 243, 199, ${(orbFade * 0.95).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(orbX, orbY, orbRadius * 0.96, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Advancing Moon Shadow gliding over Sun disc -> settles at concentric totality around p = 0.44
+      const moonOffset = (1 - clamp01(p / 0.44)) * orbRadius * 2.1;
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(orbX, orbY, orbRadius * 1.05, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.fillStyle = `rgba(2, 6, 23, ${(orbFade * 0.96).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.arc(orbX - moonOffset * 0.85, orbY + moonOffset * 0.45, orbRadius * 0.98, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Razor-sharp Crescent Silver/Cyan Rim + Diamond Ring Flare
+      ctx.strokeStyle = `rgba(186, 230, 253, ${(orbFade * (0.5 + totality * 0.5)).toFixed(3)})`;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      ctx.arc(orbX, orbY, orbRadius, -0.5, Math.PI * 1.45);
+      ctx.stroke();
+
+      // Diamond ring flare at upper-right limb during totality
+      const diamondX = orbX + orbRadius * 0.72;
+      const diamondY = orbY - orbRadius * 0.68;
+      drawDiffractionFlare(
+        diamondX,
+        diamondY,
+        orbRadius * (0.55 + totality * 0.8),
+        orbFade * (0.35 + totality * 0.65),
+        p * 0.6,
+        '56, 189, 248',
+        '192, 132, 252'
+      );
+    }
+
+    // 5. Shooting Meteors streaking across the night wake
+    for (let i = 0; i < meteors.length; i++) {
+      const m = meteors[i];
+      if (p < m.delay || p > m.delay + m.duration) continue;
+      const mp = (p - m.delay) / m.duration;
+      const mx = m.startX + m.vx * mp * 0.65;
+      const my = m.startY + m.vy * mp * 0.65;
+      const alpha = Math.sin(mp * Math.PI) * 0.95;
+      const speedLen = Math.hypot(m.vx, m.vy);
+      const tx = mx - (m.vx / speedLen) * m.len;
+      const ty = my - (m.vy / speedLen) * m.len;
+
+      const mGrad = ctx.createLinearGradient(tx, ty, mx, my);
+      mGrad.addColorStop(0, `hsla(${m.hue}, 95%, 72%, 0)`);
+      mGrad.addColorStop(0.7, `hsla(${m.hue}, 95%, 78%, ${(alpha * 0.55).toFixed(3)})`);
+      mGrad.addColorStop(1, `rgba(255, 255, 255, ${alpha.toFixed(3)})`);
+
+      ctx.strokeStyle = mGrad;
+      ctx.lineWidth = isLite ? 1.6 : 2.3;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(tx, ty);
+      ctx.lineTo(mx, my);
+      ctx.stroke();
+    }
+
+    // 6. Astral Plasma Motes spiralling outward from click origin
+    const moteAlphaBase = (1 - easeInOutCubic(clamp01((p - 0.35) / 0.65))) * 0.85;
+    if (moteAlphaBase > 0.02) {
+      for (let i = 0; i < motes.length; i++) {
+        const mt = motes[i];
+        const r = easeOutQuart(p) * maxRadius * 0.72 * mt.distFactor;
+        const a = mt.angle + p * mt.speed * 1.4;
+        const px = clientX + Math.cos(a) * r;
+        const py = clientY + Math.sin(a) * r;
+        const alpha = moteAlphaBase * (0.55 + 0.45 * Math.sin(p * 12 + mt.phase));
+        ctx.fillStyle = `hsla(${mt.hue}, 94%, 74%, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, mt.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  };
+
+  const renderToLight = (p: number) => {
+    // 1. Solar Horizon Dawn Wavefront (Midnight -> Rose-Gold -> Warm Amber -> Azure Daylight)
+    const sweepP = easeOutQuart(clamp01(p / 0.52));
+    const revealFade = p < 0.45 ? 1 : 1 - easeInOutCubic(clamp01((p - 0.45) / 0.55));
+    const waveR = Math.max(14, sweepP * maxRadius);
+    const veilAlpha = (p < 0.46 ? Math.min(1, 0.75 + sweepP * 0.25) : revealFade) * 0.95;
+
+    if (veilAlpha > 0.005) {
+      const grad = ctx.createRadialGradient(
+        clientX,
+        clientY,
+        Math.max(0, waveR * 0.08),
+        clientX,
+        clientY,
+        waveR
+      );
+      grad.addColorStop(0, `rgba(255, 251, 235, ${(veilAlpha * 0.92).toFixed(3)})`);
+      grad.addColorStop(0.32, `rgba(254, 240, 138, ${(veilAlpha * 0.82).toFixed(3)})`);
+      grad.addColorStop(0.58, `rgba(56, 189, 248, ${(veilAlpha * 0.68).toFixed(3)})`);
+      grad.addColorStop(0.80, `rgba(251, 146, 60, ${(veilAlpha * 0.52).toFixed(3)})`);
+      grad.addColorStop(0.93, `rgba(129, 140, 248, ${(veilAlpha * 0.34).toFixed(3)})`);
+      grad.addColorStop(1, 'rgba(129, 140, 248, 0)');
+
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(clientX, clientY, waveR, 0, Math.PI * 2);
+      ctx.fill();
+
+      if (p >= 0.36 && p <= 0.62) {
+        const blanket =
+          p < 0.46
+            ? easeInOutCubic((p - 0.36) / 0.10) * 0.42
+            : (1 - easeInOutCubic((p - 0.46) / 0.16)) * 0.42;
+        ctx.fillStyle = `rgba(248, 250, 252, ${blanket.toFixed(3)})`;
+        ctx.fillRect(0, 0, vw, vh);
+      }
+    }
+
+    // 2. Prismatic Dawn Wave Ring
+    if (sweepP < 0.99) {
+      const ringAlpha = (1 - sweepP * 0.82) * 0.92;
+      ctx.save();
+      ctx.strokeStyle = `rgba(251, 191, 36, ${ringAlpha.toFixed(3)})`;
+      ctx.lineWidth = isLite ? 2.4 : 3.4;
+      ctx.beginPath();
+      ctx.arc(clientX, clientY, waveR * 0.96, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (!isLite) {
+        ctx.strokeStyle = `rgba(56, 189, 248, ${(ringAlpha * 0.65).toFixed(3)})`;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(clientX, clientY, waveR * 0.91, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // 3. Rising Radiant Sun Orb & Volumetric Crepuscular God-Rays
+    const dawnPeak = Math.sin(clamp01(p / 0.88) * Math.PI);
+    const orbProgress = easeOutQuart(clamp01(p / 0.85));
+    const sunX = clientX + (skyTargetX - clientX) * orbProgress * 0.38;
+    const sunY = clientY + (skyTargetY - clientY) * orbProgress * 0.38;
+    const sunR = (isLite ? 32 : 44) * (0.7 + dawnPeak * 0.55);
+    const sunFade = p < 0.10 ? p / 0.10 : 1 - easeInOutCubic(clamp01((p - 0.54) / 0.46));
+
+    if (sunFade > 0.02) {
+      // Fanning Volumetric God-Ray Sunbeams
+      const rayCount = isLite ? 7 : 14;
+      const rayReach = Math.max(vw, vh) * 0.85;
+      ctx.save();
+      ctx.translate(sunX, sunY);
+      ctx.rotate(p * 0.38);
+      for (let i = 0; i < rayCount; i++) {
+        const angle = (i / rayCount) * Math.PI * 2;
+        const spread = i % 2 === 0 ? 0.095 : 0.055;
+        const rAlpha = sunFade * (i % 2 === 0 ? 0.24 : 0.13);
+        const rGrad = ctx.createRadialGradient(0, 0, sunR * 0.4, 0, 0, rayReach);
+        rGrad.addColorStop(0, `rgba(255, 251, 235, ${(rAlpha * 1.4).toFixed(3)})`);
+        rGrad.addColorStop(0.28, `rgba(251, 191, 36, ${rAlpha.toFixed(3)})`);
+        rGrad.addColorStop(0.65, `rgba(56, 189, 248, ${(rAlpha * 0.42).toFixed(3)})`);
+        rGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+
+        ctx.fillStyle = rGrad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, rayReach, angle - spread, angle + spread);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Sun Halo + Incandescent Core
+      const haloGrad = ctx.createRadialGradient(sunX, sunY, sunR * 0.25, sunX, sunY, sunR * 3.8);
+      haloGrad.addColorStop(0, `rgba(255, 255, 255, ${(sunFade * 0.98).toFixed(3)})`);
+      haloGrad.addColorStop(0.25, `rgba(253, 224, 71, ${(sunFade * 0.82).toFixed(3)})`);
+      haloGrad.addColorStop(0.55, `rgba(251, 146, 60, ${(sunFade * 0.42).toFixed(3)})`);
+      haloGrad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+      ctx.fillStyle = haloGrad;
+      ctx.beginPath();
+      ctx.arc(sunX, sunY, sunR * 3.8, 0, Math.PI * 2);
+      ctx.fill();
+
+      drawDiffractionFlare(
+        sunX,
+        sunY,
+        sunR * 1.15,
+        sunFade * 0.92,
+        -p * 0.45,
+        '251, 191, 36',
+        '56, 189, 248'
+      );
+    }
+
+    // 4. Shimmering Solar Morning Motes
+    const moteAlphaBase = (1 - easeInOutCubic(clamp01((p - 0.35) / 0.65))) * 0.88;
+    if (moteAlphaBase > 0.02) {
+      for (let i = 0; i < motes.length; i++) {
+        const mt = motes[i];
+        const r = easeOutQuart(p) * maxRadius * 0.72 * mt.distFactor;
+        const a = mt.angle - p * mt.speed * 1.15;
+        const px = clientX + Math.cos(a) * r;
+        const py = clientY + Math.sin(a) * r;
+        const alpha = moteAlphaBase * (0.55 + 0.45 * Math.sin(p * 11 + mt.phase));
+        ctx.fillStyle = `hsla(${mt.hue}, 96%, 68%, ${alpha.toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(px, py, mt.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  };
+
+  const tick = (now: number) => {
+    const elapsed = now - startTime;
+    const progress = clamp01(elapsed / durationMs);
+
+    if (!themeFlipped && progress >= flipPoint) {
+      themeFlipped = true;
+      applyRootThemeSync();
+    }
+
+    ctx.clearRect(0, 0, vw, vh);
+
+    if (dir === 'to-dark') {
+      renderToDark(progress);
+    } else {
+      renderToLight(progress);
+    }
+
+    if (progress < 1) {
+      activeRaf = requestAnimationFrame(tick);
+    } else {
+      if (!themeFlipped) {
+        applyRootThemeSync();
+      }
+      removeMorphCanvas();
+    }
+  };
+
+  activeRaf = requestAnimationFrame(tick);
 };
-
-const tierSafe = (tier: GraphicsTier): GraphicsTier => tier;

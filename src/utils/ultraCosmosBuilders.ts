@@ -197,6 +197,7 @@ const ACCRETION_DISK_FRAG = /* glsl */ `
   uniform float uInnerRadius;
   uniform float uOuterRadius;
   uniform float uEnergy;
+  uniform float uThemeMix;
 
   float hash21(vec2 p) {
     p = fract(p * vec2(234.34, 435.345));
@@ -250,16 +251,28 @@ const ACCRETION_DISK_FRAG = /* glsl */ `
     // Relativistic Doppler beaming (approaching side glows brighter & bluer)
     float doppler = 0.74 + 0.62 * cos(angle - 0.55);
 
-    // Hot white-cyan ISCO -> electric cyan -> cosmic violet -> deep magenta-ember
+    // Night: Hot white-cyan ISCO -> electric cyan -> cosmic violet -> deep magenta-ember
     vec3 colInnerHot = vec3(0.92, 0.98, 1.00);
     vec3 colPlasmaCyan = vec3(0.18, 0.78, 1.00);
     vec3 colVioletArc = vec3(0.58, 0.28, 0.98);
     vec3 colOuterDust = vec3(0.92, 0.28, 0.62);
 
-    vec3 col = mix(colInnerHot, colPlasmaCyan, smoothstep(0.0, 0.24, normR));
-    col = mix(col, colVioletArc, smoothstep(0.22, 0.65, normR));
-    col = mix(col, colOuterDust, smoothstep(0.60, 0.96, normR));
-    col = mix(col, colInnerHot, clamp(uEnergy * 0.35, 0.0, 0.45) * (1.0 - normR));
+    vec3 nightCol = mix(colInnerHot, colPlasmaCyan, smoothstep(0.0, 0.24, normR));
+    nightCol = mix(nightCol, colVioletArc, smoothstep(0.22, 0.65, normR));
+    nightCol = mix(nightCol, colOuterDust, smoothstep(0.60, 0.96, normR));
+
+    // Day: Blazing solar white-gold -> radiant amber -> turquoise solar-wind -> azure plasma
+    vec3 dayInner = vec3(1.00, 0.98, 0.90);
+    vec3 dayAmber = vec3(1.00, 0.68, 0.16);
+    vec3 dayCoral = vec3(0.98, 0.42, 0.24);
+    vec3 dayAzure = vec3(0.22, 0.84, 1.00);
+
+    vec3 dayCol = mix(dayInner, dayAmber, smoothstep(0.0, 0.26, normR));
+    dayCol = mix(dayCol, dayCoral, smoothstep(0.24, 0.62, normR));
+    dayCol = mix(dayCol, dayAzure, smoothstep(0.58, 0.95, normR));
+
+    vec3 col = mix(dayCol, nightCol, uThemeMix);
+    col = mix(col, mix(dayInner, colInnerHot, uThemeMix), clamp(uEnergy * 0.35, 0.0, 0.45) * (1.0 - normR));
 
     // ISCO inner photon spike + smooth outer horizon fade
     float innerSpike = exp(-normR * 11.0) * (1.35 + uEnergy * 0.95);
@@ -268,6 +281,71 @@ const ACCRETION_DISK_FRAG = /* glsl */ `
     float alpha = clamp((filaments * 0.88 + innerSpike) * radialFade * doppler * flareBoost, 0.0, 1.0);
 
     gl_FragColor = vec4(col * (1.08 + innerSpike * 1.15) * doppler * flareBoost, alpha * 0.90);
+  }
+`;
+
+const HORIZON_CORE_VERT = /* glsl */ `
+  varying vec3 vNormal;
+  varying vec3 vViewPos;
+  varying vec3 vLocalPos;
+  void main() {
+    vLocalPos = position;
+    vNormal = normalize(normalMatrix * normal);
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vViewPos = -mvPos.xyz;
+    gl_Position = projectionMatrix * mvPos;
+  }
+`;
+
+const HORIZON_CORE_FRAG = /* glsl */ `
+  precision highp float;
+  varying vec3 vNormal;
+  varying vec3 vViewPos;
+  varying vec3 vLocalPos;
+  uniform float uTime;
+  uniform float uEnergy;
+  uniform float uThemeMix;
+
+  float hHash(vec3 p) {
+    p = fract(p * 0.3183099 + 0.1);
+    p *= 17.0;
+    return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+  }
+
+  float hNoise(vec3 x) {
+    vec3 i = floor(x);
+    vec3 f = fract(x);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(mix(hHash(i + vec3(0,0,0)), hHash(i + vec3(1,0,0)), f.x),
+          mix(hHash(i + vec3(0,1,0)), hHash(i + vec3(1,1,0)), f.x), f.y),
+      mix(mix(hHash(i + vec3(0,0,1)), hHash(i + vec3(1,0,1)), f.x),
+          mix(hHash(i + vec3(0,1,1)), hHash(i + vec3(1,1,1)), f.x), f.y),
+      f.z
+    );
+  }
+
+  void main() {
+    vec3 n = normalize(vLocalPos);
+    vec3 viewDir = normalize(vViewPos);
+    float ndotv = clamp(abs(dot(normalize(vNormal), viewDir)), 0.0, 1.0);
+
+    // Day: Incandescent Convective Solar Photosphere
+    float gran1 = hNoise(n * 6.5 + vec3(uTime * 0.18, -uTime * 0.12, uTime * 0.15));
+    float gran2 = hNoise(n * 14.0 - vec3(uTime * 0.25, uTime * 0.2, 0.0) + gran1 * 1.6);
+    float plasma = clamp(gran1 * 0.55 + gran2 * 0.45, 0.0, 1.0);
+    vec3 sunSpot = vec3(0.95, 0.42, 0.08);
+    vec3 sunGold = vec3(1.00, 0.78, 0.24);
+    vec3 sunHot = vec3(1.00, 0.98, 0.88);
+    vec3 solarSurface = mix(sunSpot, sunGold, smoothstep(0.22, 0.65, plasma));
+    solarSurface = mix(solarSurface, sunHot, smoothstep(0.62, 0.92, plasma) + (1.0 - ndotv) * 0.35);
+    solarSurface *= 1.15 + uEnergy * 0.45;
+
+    // Night: Pitch-black Kerr Event Horizon Core
+    vec3 blackHole = vec3(0.004, 0.008, 0.024);
+
+    vec3 finalCol = mix(solarSurface, blackHole, smoothstep(0.05, 0.95, uThemeMix));
+    gl_FragColor = vec4(finalCol, 1.0);
   }
 `;
 
@@ -291,6 +369,7 @@ const PHOTON_HALO_FRAG = /* glsl */ `
   varying vec3 vLocalPos;
   uniform float uTime;
   uniform float uEnergy;
+  uniform float uThemeMix;
 
   void main() {
     vec3 viewDir = normalize(vViewPos);
@@ -302,8 +381,14 @@ const PHOTON_HALO_FRAG = /* glsl */ `
     float shimmer = 0.86 + 0.14 * sin(vLocalPos.x * 5.0 + vLocalPos.y * 4.0 + uTime * (2.5 + uEnergy * 3.5));
     float dopplerRim = 0.8 + 0.35 * normalize(vLocalPos).x;
 
-    vec3 ringColor = mix(vec3(0.32, 0.78, 1.0), vec3(0.78, 0.45, 1.0), 0.38 + 0.28 * sin(uTime * 0.9 + vLocalPos.y * 2.0));
-    vec3 coreRim = vec3(0.96, 0.99, 1.0);
+    vec3 nightRing = mix(vec3(0.32, 0.78, 1.0), vec3(0.78, 0.45, 1.0), 0.38 + 0.28 * sin(uTime * 0.9 + vLocalPos.y * 2.0));
+    vec3 nightCore = vec3(0.96, 0.99, 1.0);
+
+    vec3 dayRing = mix(vec3(1.0, 0.72, 0.18), vec3(0.28, 0.88, 1.0), 0.35 + 0.28 * sin(uTime * 0.9 + vLocalPos.y * 2.0));
+    vec3 dayCore = vec3(1.0, 0.98, 0.86);
+
+    vec3 ringColor = mix(dayRing, nightRing, uThemeMix);
+    vec3 coreRim = mix(dayCore, nightCore, uThemeMix);
 
     vec3 finalCol = mix(ringColor, coreRim, smoothstep(0.42, 0.95, photonRing)) * shimmer * dopplerRim * (1.0 + uEnergy * 0.75);
     float alpha = clamp((photonRing * 1.45 + softCorona) * shimmer, 0.0, 1.0);
@@ -333,6 +418,7 @@ const JET_FRAG = /* glsl */ `
   uniform float uTime;
   uniform float uDir;
   uniform float uEnergy;
+  uniform float uThemeMix;
 
   void main() {
     vec3 viewDir = normalize(vViewPos);
@@ -344,7 +430,9 @@ const JET_FRAG = /* glsl */ `
     float spiral = 0.65 + 0.35 * sin(vUv.x * 12.566 + along * 8.0 - uTime * (2.6 + uEnergy * 3.5));
 
     float fadeEnds = smoothstep(0.0, 0.14, along) * pow(1.0 - along, 1.75);
-    vec3 col = mix(vec3(0.58, 0.90, 1.0), vec3(0.56, 0.30, 0.98), along * 0.85) * (1.0 + uEnergy * 0.85);
+    vec3 nightCol = mix(vec3(0.58, 0.90, 1.0), vec3(0.56, 0.30, 0.98), along * 0.85);
+    vec3 dayCol = mix(vec3(1.00, 0.86, 0.42), vec3(0.28, 0.86, 1.00), along * 0.85);
+    vec3 col = mix(dayCol, nightCol, uThemeMix) * (1.0 + uEnergy * 0.85);
     float alpha = edgeFade * fadeEnds * pulse * spiral * (0.44 + uEnergy * 0.42);
 
     gl_FragColor = vec4(col, alpha);
@@ -353,6 +441,7 @@ const JET_FRAG = /* glsl */ `
 
 export interface SingularityRig {
   group: THREE.Group;
+  horizonMaterial: THREE.ShaderMaterial;
   diskMaterial: THREE.ShaderMaterial;
   lensingArcMaterial: THREE.ShaderMaterial;
   haloMaterial: THREE.ShaderMaterial;
@@ -366,10 +455,16 @@ export function buildRelativisticSingularity(disposables: DisposableResource[]):
   group.position.set(3.45, 0.35, -3.4);
   group.rotation.set(0.28, -0.34, -0.22);
 
-  // 1. Pitch-black Event Horizon Core
+  // 1. Dual-State Core: Pitch-black Kerr Event Horizon (Night) <-> Solar Photosphere (Day)
   const horizonGeo = new THREE.SphereGeometry(1.02, 64, 64);
-  const horizonMat = new THREE.MeshBasicMaterial({
-    color: 0x010206,
+  const horizonMat = new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uEnergy: { value: 0 },
+      uThemeMix: { value: 1 },
+    },
+    vertexShader: HORIZON_CORE_VERT,
+    fragmentShader: HORIZON_CORE_FRAG,
     toneMapped: false,
   });
   const horizonMesh = new THREE.Mesh(horizonGeo, horizonMat);
@@ -379,7 +474,7 @@ export function buildRelativisticSingularity(disposables: DisposableResource[]):
   // 2. Relativistic Photon Sphere & Gravitational Lensing Corona
   const haloGeo = new THREE.SphereGeometry(1.18, 64, 64);
   const haloMaterial = new THREE.ShaderMaterial({
-    uniforms: { uTime: { value: 0 }, uEnergy: { value: 0 } },
+    uniforms: { uTime: { value: 0 }, uEnergy: { value: 0 }, uThemeMix: { value: 1 } },
     vertexShader: PHOTON_HALO_VERT,
     fragmentShader: PHOTON_HALO_FRAG,
     transparent: true,
@@ -391,7 +486,7 @@ export function buildRelativisticSingularity(disposables: DisposableResource[]):
   group.add(haloMesh);
   disposables.push(haloGeo, haloMaterial);
 
-  // 3. Primary Equatorial Relativistic Accretion Disk
+  // 3. Primary Equatorial Relativistic Accretion / Solar-Wind Disk
   const diskGeo = new THREE.RingGeometry(1.16, 4.95, 160, 12);
   const diskMaterial = new THREE.ShaderMaterial({
     uniforms: {
@@ -399,6 +494,7 @@ export function buildRelativisticSingularity(disposables: DisposableResource[]):
       uInnerRadius: { value: 1.16 },
       uOuterRadius: { value: 4.95 },
       uEnergy: { value: 0 },
+      uThemeMix: { value: 1 },
     },
     vertexShader: ACCRETION_DISK_VERT,
     fragmentShader: ACCRETION_DISK_FRAG,
@@ -420,6 +516,7 @@ export function buildRelativisticSingularity(disposables: DisposableResource[]):
       uInnerRadius: { value: 1.09 },
       uOuterRadius: { value: 2.22 },
       uEnergy: { value: 0 },
+      uThemeMix: { value: 1 },
     },
     vertexShader: ACCRETION_DISK_VERT,
     fragmentShader: ACCRETION_DISK_FRAG,
@@ -433,7 +530,7 @@ export function buildRelativisticSingularity(disposables: DisposableResource[]):
   group.add(lensingArcMesh);
   disposables.push(lensingArcGeo, lensingArcMaterial);
 
-  // 5. Twin Polar Relativistic Jets (volumetric soft-edge plasma beams)
+  // 5. Twin Polar Relativistic Jets / Coronal Plumes
   const jetMaterials: THREE.ShaderMaterial[] = [];
   [-1, 1].forEach((dir) => {
     const jetGeo = new THREE.CylinderGeometry(
@@ -449,6 +546,7 @@ export function buildRelativisticSingularity(disposables: DisposableResource[]):
         uTime: { value: 0 },
         uDir: { value: dir },
         uEnergy: { value: 0 },
+        uThemeMix: { value: 1 },
       },
       vertexShader: JET_VERT,
       fragmentShader: JET_FRAG,
@@ -496,6 +594,7 @@ export function buildRelativisticSingularity(disposables: DisposableResource[]):
 
   return {
     group,
+    horizonMaterial: horizonMat,
     diskMaterial,
     lensingArcMaterial,
     haloMaterial,
@@ -528,15 +627,22 @@ const ATMO_FRAG = /* glsl */ `
   varying vec3 vViewPos;
   uniform vec3 uSunDir;
   uniform float uEnergy;
+  uniform float uThemeMix;
 
   void main() {
     vec3 viewDir = normalize(vViewPos);
     float rim = pow(clamp(1.0 - max(dot(normalize(vNormal), viewDir), 0.0), 0.0, 1.0), 3.2 - min(uEnergy * 0.7, 1.0));
     float daySide = smoothstep(-0.35, 0.55, dot(normalize(vWorldNormal), normalize(uSunDir)));
 
-    vec3 atmoDay = vec3(0.24, 0.76, 1.0);
-    vec3 atmoTwilight = vec3(0.62, 0.34, 0.98);
-    vec3 col = mix(atmoTwilight, atmoDay, daySide) * (1.0 + uEnergy * 0.65);
+    vec3 atmoNightDay = vec3(0.24, 0.76, 1.0);
+    vec3 atmoNightTw = vec3(0.62, 0.34, 0.98);
+    vec3 nightCol = mix(atmoNightTw, atmoNightDay, daySide);
+
+    vec3 atmoSolarDay = vec3(0.32, 0.92, 1.0);
+    vec3 atmoSolarWarm = vec3(1.0, 0.76, 0.36);
+    vec3 dayCol = mix(atmoSolarWarm, atmoSolarDay, daySide);
+
+    vec3 col = mix(dayCol, nightCol, uThemeMix) * (1.0 + uEnergy * 0.65);
     float alpha = rim * (0.30 + daySide * 0.72 + uEnergy * 0.25);
 
     gl_FragColor = vec4(col, alpha);
@@ -565,6 +671,7 @@ const PLANET_RING_FRAG = /* glsl */ `
   uniform vec3 uSunDir;
   uniform float uEnergy;
   uniform float uTime;
+  uniform float uThemeMix;
 
   void main() {
     float r = length(vLocalPos.xy);
@@ -592,7 +699,13 @@ const PLANET_RING_FRAG = /* glsl */ `
 
     vec3 iceColor = mix(vec3(0.45, 0.62, 0.86), vec3(0.76, 0.88, 1.0), clamp(fineRings, 0.0, 1.0));
     vec3 warmTint = vec3(0.72, 0.65, 0.88);
-    vec3 finalCol = mix(warmTint, iceColor, smoothstep(0.15, 0.7, t)) * (0.14 + 0.86 * inShadow) * (1.0 + uEnergy * 0.38);
+    vec3 nightCol = mix(warmTint, iceColor, smoothstep(0.15, 0.7, t));
+
+    vec3 dayIce = mix(vec3(0.65, 0.88, 1.0), vec3(1.0, 0.94, 0.80), clamp(fineRings, 0.0, 1.0));
+    vec3 dayGold = vec3(0.98, 0.78, 0.45);
+    vec3 dayCol = mix(dayGold, dayIce, smoothstep(0.15, 0.7, t));
+
+    vec3 finalCol = mix(dayCol, nightCol, uThemeMix) * (0.14 + 0.86 * inShadow) * (1.0 + uEnergy * 0.38);
 
     float alpha = clamp(fineRings * cassini * encke * radialEnvelope * (0.68 + uEnergy * 0.14), 0.0, 0.90);
     gl_FragColor = vec4(finalCol, alpha);
@@ -626,6 +739,7 @@ export function buildExoplanetSystem(
   // Extend MeshStandardMaterial via onBeforeCompile for realistic banded gas-giant clouds & storm eddies
   planetMaterial.onBeforeCompile = (shader) => {
     shader.uniforms.uTime = { value: 0 };
+    shader.uniforms.uThemeMix = { value: 1 };
     planetMaterial.userData.shader = shader;
 
     shader.vertexShader =
@@ -638,6 +752,7 @@ export function buildExoplanetSystem(
     shader.fragmentShader =
       `
       uniform float uTime;
+      uniform float uThemeMix;
       varying vec3 vLocalPos;
 
       float pHash(vec3 p) {
@@ -687,10 +802,20 @@ export function buildExoplanetSystem(
         vec3 stormCyan  = vec3(0.320, 0.640, 0.860);
         vec3 ochreCloud = vec3(0.620, 0.560, 0.720);
 
-        vec3 gasCol = mix(deepIndigo, slateBlue, smoothstep(-0.8, 0.8, band1));
-        gasCol = mix(gasCol, stormCyan, smoothstep(0.25, 0.95, band2) * 0.55);
-        gasCol = mix(gasCol, ochreCloud, smoothstep(0.62, 0.92, eddy) * 0.42);
-        diffuseColor.rgb = gasCol;
+        vec3 nightGas = mix(deepIndigo, slateBlue, smoothstep(-0.8, 0.8, band1));
+        nightGas = mix(nightGas, stormCyan, smoothstep(0.25, 0.95, band2) * 0.55);
+        nightGas = mix(nightGas, ochreCloud, smoothstep(0.62, 0.92, eddy) * 0.42);
+
+        vec3 dayCerulean = vec3(0.140, 0.390, 0.680);
+        vec3 dayAqua     = vec3(0.260, 0.740, 0.900);
+        vec3 dayPearl    = vec3(0.880, 0.920, 0.960);
+        vec3 dayAmber    = vec3(0.950, 0.740, 0.480);
+
+        vec3 dayGas = mix(dayCerulean, dayAqua, smoothstep(-0.8, 0.8, band1));
+        dayGas = mix(dayGas, dayPearl, smoothstep(0.25, 0.95, band2) * 0.58);
+        dayGas = mix(dayGas, dayAmber, smoothstep(0.60, 0.92, eddy) * 0.46);
+
+        diffuseColor.rgb = mix(dayGas, nightGas, uThemeMix);
         `
       );
   };
@@ -705,6 +830,7 @@ export function buildExoplanetSystem(
     uniforms: {
       uSunDir: { value: sunDir.clone().normalize() },
       uEnergy: { value: 0 },
+      uThemeMix: { value: 1 },
     },
     vertexShader: ATMO_VERT,
     fragmentShader: ATMO_FRAG,
@@ -727,6 +853,7 @@ export function buildExoplanetSystem(
       uSunDir: { value: sunDir.clone().normalize() },
       uEnergy: { value: 0 },
       uTime: { value: 0 },
+      uThemeMix: { value: 1 },
     },
     vertexShader: PLANET_RING_VERT,
     fragmentShader: PLANET_RING_FRAG,
@@ -759,8 +886,11 @@ const NEBULA_FRAG = /* glsl */ `
   uniform float uTime;
   uniform float uSeed;
   uniform float uEnergy;
+  uniform float uThemeMix;
   uniform vec3 uColorA;
   uniform vec3 uColorB;
+  uniform vec3 uDayColorA;
+  uniform vec3 uDayColorB;
 
   float hash(vec2 p) {
     return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
@@ -800,8 +930,10 @@ const NEBULA_FRAG = /* glsl */ `
     float density = nFbm(vUv * 3.8 + q * 1.6);
     float wisps = smoothstep(0.24, 0.85, density) * radial;
 
-    vec3 col = mix(uColorA, uColorB, q.x) * (1.0 + uEnergy * 0.65);
-    gl_FragColor = vec4(col, wisps * (0.22 + uEnergy * 0.14));
+    vec3 nightCol = mix(uColorA, uColorB, q.x);
+    vec3 dayCol = mix(uDayColorA, uDayColorB, q.x);
+    vec3 col = mix(dayCol, nightCol, uThemeMix) * (1.0 + uEnergy * 0.65);
+    gl_FragColor = vec4(col, wisps * (0.24 + uEnergy * 0.14));
   }
 `;
 
@@ -822,22 +954,32 @@ export function buildVolumetricNebulaWisps(
   const planeGeo = new THREE.PlaneGeometry(1, 1);
   disposables.push(planeGeo);
 
-  const colorPairs: [number, number][] = [
+  const nightColorPairs: [number, number][] = [
     [0x0ea5e9, 0x6366f1],
     [0x38bdf8, 0xa855f7],
     [0x1d4ed8, 0xec4899],
   ];
 
+  const dayColorPairs: [number, number][] = [
+    [0x38bdf8, 0xfbbf24],
+    [0x22d3ee, 0xfb923c],
+    [0x0284c7, 0xfde047],
+  ];
+
   const items: NebulaWispItem[] = [];
   for (let i = 0; i < count; i++) {
-    const pair = colorPairs[i % colorPairs.length];
+    const nPair = nightColorPairs[i % nightColorPairs.length];
+    const dPair = dayColorPairs[i % dayColorPairs.length];
     const mat = new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
         uSeed: { value: i * 13.37 },
         uEnergy: { value: 0 },
-        uColorA: { value: new THREE.Color(pair[0]) },
-        uColorB: { value: new THREE.Color(pair[1]) },
+        uThemeMix: { value: 1 },
+        uColorA: { value: new THREE.Color(nPair[0]) },
+        uColorB: { value: new THREE.Color(nPair[1]) },
+        uDayColorA: { value: new THREE.Color(dPair[0]) },
+        uDayColorB: { value: new THREE.Color(dPair[1]) },
       },
       vertexShader: NEBULA_VERT,
       fragmentShader: NEBULA_FRAG,
@@ -886,6 +1028,7 @@ const SHOCKWAVE_FRAG = /* glsl */ `
   precision highp float;
   varying vec2 vUv;
   uniform float uProgress;
+  uniform float uThemeMix;
   void main() {
     if (uProgress <= 0.0 || uProgress >= 1.0) discard;
     vec2 p = (vUv - 0.5) * 2.0;
@@ -895,7 +1038,9 @@ const SHOCKWAVE_FRAG = /* glsl */ `
     float innerEcho = exp(-pow((d - ringR * 0.72) * 32.0, 2.0)) * 0.55;
     float fade = pow(1.0 - uProgress, 1.4);
 
-    vec3 col = mix(vec3(0.35, 0.86, 1.0), vec3(0.75, 0.42, 1.0), uProgress);
+    vec3 nightCol = mix(vec3(0.35, 0.86, 1.0), vec3(0.75, 0.42, 1.0), uProgress);
+    vec3 dayCol = mix(vec3(1.0, 0.82, 0.30), vec3(0.24, 0.88, 1.0), uProgress);
+    vec3 col = mix(dayCol, nightCol, uThemeMix);
     float alpha = (band + innerEcho) * fade * 0.95;
     gl_FragColor = vec4(col * 1.45, alpha);
   }
@@ -914,6 +1059,7 @@ export function buildShockwaveRing(
   const mat = new THREE.ShaderMaterial({
     uniforms: {
       uProgress: { value: 1.0 },
+      uThemeMix: { value: 1.0 },
     },
     vertexShader: SHOCKWAVE_VERT,
     fragmentShader: SHOCKWAVE_FRAG,
