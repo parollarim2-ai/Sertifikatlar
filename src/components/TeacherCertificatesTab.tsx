@@ -443,25 +443,25 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
       )}
 
       {/* Header & Quick Action Buttons */}
-      <div className="bg-white rounded-2xl border border-slate-200/90 p-4 sm:p-5 shadow-xs">
+      <div className="bg-white dark:bg-slate-900/85 rounded-2xl border border-slate-200/90 dark:border-slate-700/80 p-4 sm:p-5 shadow-xs apple-glass">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3.5">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-2xl bg-purple-50 text-purple-700 border border-purple-200/80 flex items-center justify-center flex-shrink-0 shadow-2xs">
+            <div className="w-11 h-11 rounded-2xl bg-purple-50 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 border border-purple-200/80 dark:border-purple-700/60 flex items-center justify-center flex-shrink-0 shadow-2xs">
               <GraduationCap className="w-6 h-6" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
+              <div className="flex items-center gap-2 flex-wrap">
+                <h2 className="text-base sm:text-lg font-extrabold text-slate-900 dark:text-white tracking-tight">
                   Ustozlar Sertifikatlari Boshqaruvi
                 </h2>
-                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800 border border-purple-200">
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-700/60">
                   Pedagoglar
                 </span>
-                <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
                   {totalTeachers} nafar
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Coursera sertifikatlari, pochtalar, tezkor havolalar va to'lov monitoringi.
               </p>
             </div>
@@ -483,7 +483,7 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
                 setEditingTeacher(null);
                 setIsSingleModalOpen(true);
               }}
-              className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs active:scale-95"
+              className="px-3.5 py-2 rounded-xl bg-slate-900 dark:bg-indigo-600 hover:bg-slate-800 dark:hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-xs active:scale-95"
             >
               <Plus className="w-3.5 h-3.5" />
               <span>Yakka ustoz qo'shish</span>
@@ -491,19 +491,19 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
 
             <button
               onClick={handleExportCSV}
-              className="px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold border border-slate-300/80 flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold border border-slate-300/80 dark:border-slate-700 flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Excel (CSV) formatida yuklab olish"
             >
-              <Download className="w-3.5 h-3.5 text-emerald-600" />
+              <Download className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>Excel yuklab olish</span>
             </button>
 
             <button
               onClick={handleCopyTeachersTelegramReport}
-              className="px-3 py-2 rounded-xl bg-slate-50 hover:bg-slate-100 text-slate-700 text-xs font-semibold border border-slate-300/80 flex items-center gap-1.5 transition-colors cursor-pointer"
+              className="px-3 py-2 rounded-xl bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold border border-slate-300/80 dark:border-slate-700 flex items-center gap-1.5 transition-colors cursor-pointer"
               title="Telegram uchun hisobot matnini nusxalash"
             >
-              <Send className="w-3.5 h-3.5 text-blue-600" />
+              <Send className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
               <span>Telegram hisobot</span>
             </button>
           </div>
@@ -517,20 +517,20 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
           onClick={() => setStatusFilter('all')}
           className={`rounded-2xl p-3.5 shadow-xs transition-all cursor-pointer border ${
             statusFilter === 'all' 
-              ? 'bg-purple-50/70 border-purple-300 ring-2 ring-purple-400/40' 
-              : 'bg-white border-slate-200/90 hover:border-purple-200'
+              ? 'bg-purple-50/70 dark:bg-purple-950/60 border-purple-300 dark:border-purple-600 ring-2 ring-purple-400/40' 
+              : 'bg-white dark:bg-slate-900/85 border-slate-200/90 dark:border-slate-700/80 hover:border-purple-200 dark:hover:border-purple-700'
           }`}
         >
-          <div className="flex items-center justify-between text-slate-500 mb-1">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
             <span className="text-xs font-medium">Jami Ustozlar</span>
-            <div className="w-6 h-6 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center">
+            <div className="w-6 h-6 rounded-lg bg-purple-50 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 flex items-center justify-center">
               <GraduationCap className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="text-xl sm:text-2xl font-black text-slate-900">
-            {totalTeachers} <span className="text-xs text-slate-500 font-normal">nafar</span>
+          <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
+            {totalTeachers} <span className="text-xs text-slate-500 dark:text-slate-400 font-normal">nafar</span>
           </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">
+          <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
             Filtrni bekor qilish
           </div>
         </div>
@@ -540,20 +540,20 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
           onClick={() => setStatusFilter('certified')}
           className={`rounded-2xl p-3.5 shadow-xs transition-all cursor-pointer border ${
             statusFilter === 'certified' 
-              ? 'bg-emerald-50 border-emerald-300 ring-2 ring-emerald-400/40' 
-              : 'bg-white border-slate-200/90 hover:border-emerald-200'
+              ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-600 ring-2 ring-emerald-400/40' 
+              : 'bg-white dark:bg-slate-900/85 border-slate-200/90 dark:border-slate-700/80 hover:border-emerald-200 dark:hover:border-emerald-700'
           }`}
         >
-          <div className="flex items-center justify-between text-slate-500 mb-1">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
             <span className="text-xs font-medium">Sertifikat Olganlar</span>
-            <div className="w-6 h-6 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+            <div className="w-6 h-6 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
               <Award className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="text-xl sm:text-2xl font-black text-emerald-700">
-            {certifiedCount} <span className="text-xs text-emerald-600 font-normal">nafar</span>
+          <div className="text-xl sm:text-2xl font-black text-emerald-700 dark:text-emerald-400">
+            {certifiedCount} <span className="text-xs text-emerald-600 dark:text-emerald-400 font-normal">nafar</span>
           </div>
-          <div className="text-[11px] text-emerald-600 font-medium mt-0.5">
+          <div className="text-[11px] text-emerald-600 dark:text-emerald-400 font-medium mt-0.5">
             {totalTeachers > 0 ? Math.round((certifiedCount / totalTeachers) * 100) : 0}% tayyor
           </div>
         </div>
@@ -563,20 +563,20 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
           onClick={() => setStatusFilter('pending')}
           className={`rounded-2xl p-3.5 shadow-xs transition-all cursor-pointer border ${
             statusFilter === 'pending' 
-              ? 'bg-amber-50 border-amber-300 ring-2 ring-amber-400/40' 
-              : 'bg-white border-slate-200/90 hover:border-amber-200'
+              ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-600 ring-2 ring-amber-400/40' 
+              : 'bg-white dark:bg-slate-900/85 border-slate-200/90 dark:border-slate-700/80 hover:border-amber-200 dark:hover:border-amber-700'
           }`}
         >
-          <div className="flex items-center justify-between text-slate-500 mb-1">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
             <span className="text-xs font-medium">Kutilayotganlar</span>
-            <div className="w-6 h-6 rounded-lg bg-amber-50 text-amber-700 flex items-center justify-center">
+            <div className="w-6 h-6 rounded-lg bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 flex items-center justify-center">
               <Clock className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className="text-xl sm:text-2xl font-black text-amber-700">
-            {pendingCount} <span className="text-xs text-amber-600 font-normal">nafar</span>
+          <div className="text-xl sm:text-2xl font-black text-amber-700 dark:text-amber-400">
+            {pendingCount} <span className="text-xs text-amber-600 dark:text-amber-400 font-normal">nafar</span>
           </div>
-          <div className="text-[11px] text-amber-600 font-medium mt-0.5">
+          <div className="text-[11px] text-amber-600 dark:text-amber-400 font-medium mt-0.5">
             Jarayonda
           </div>
         </div>
@@ -586,26 +586,26 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
           onClick={() => setStatusFilter('debt')}
           className={`rounded-2xl p-3.5 shadow-xs transition-all cursor-pointer border ${
             statusFilter === 'debt' 
-              ? 'bg-rose-50 border-rose-300 ring-2 ring-rose-400/40' 
+              ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-600 ring-2 ring-rose-400/40' 
               : totalDebt > 0 
-                ? 'bg-rose-50/40 border-rose-200/80 hover:border-rose-300' 
-                : 'bg-white border-slate-200/90'
+                ? 'bg-rose-50/40 dark:bg-rose-950/30 border-rose-200/80 dark:border-rose-800/60 hover:border-rose-300 dark:hover:border-rose-700' 
+                : 'bg-white dark:bg-slate-900/85 border-slate-200/90 dark:border-slate-700/80'
           }`}
         >
           <div className="flex items-center justify-between mb-1">
-            <span className={`text-xs font-medium ${totalDebt > 0 ? 'text-rose-700' : 'text-slate-500'}`}>
+            <span className={`text-xs font-medium ${totalDebt > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'}`}>
               Qarzdorlik
             </span>
             <div className={`w-6 h-6 rounded-lg flex items-center justify-center ${
-              totalDebt > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-600'
+              totalDebt > 0 ? 'bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400'
             }`}>
               <AlertTriangle className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className={`text-xl sm:text-2xl font-black ${totalDebt > 0 ? 'text-rose-700' : 'text-slate-800'}`}>
+          <div className={`text-xl sm:text-2xl font-black ${totalDebt > 0 ? 'text-rose-700 dark:text-rose-400' : 'text-slate-800 dark:text-slate-200'}`}>
             {totalDebt.toLocaleString()} <span className="text-xs font-normal">so'm</span>
           </div>
-          <div className={`text-[11px] font-semibold mt-0.5 ${totalDebt > 0 ? 'text-rose-600' : 'text-slate-500'}`}>
+          <div className={`text-[11px] font-semibold mt-0.5 ${totalDebt > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'}`}>
             {indebtedTeachers.length > 0 ? `${indebtedTeachers.length} nafar qarzdor` : "100% to'langan"}
           </div>
         </div>
@@ -615,44 +615,44 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
           onClick={() => setStatusFilter('no-email')}
           className={`rounded-2xl p-3.5 shadow-xs transition-all cursor-pointer border ${
             statusFilter === 'no-email' 
-              ? 'bg-blue-50 border-blue-300 ring-2 ring-blue-400/40' 
+              ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-300 dark:border-blue-600 ring-2 ring-blue-400/40' 
               : noEmailCount > 0 
-                ? 'bg-blue-50/30 border-blue-200/80 hover:border-blue-300' 
-                : 'bg-white border-slate-200/90'
+                ? 'bg-blue-50/30 dark:bg-blue-950/30 border-blue-200/80 dark:border-blue-800/60 hover:border-blue-300 dark:hover:border-blue-700' 
+                : 'bg-white dark:bg-slate-900/85 border-slate-200/90 dark:border-slate-700/80'
           }`}
         >
-          <div className="flex items-center justify-between text-slate-500 mb-1">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1">
             <span className="text-xs font-medium">Email Yo'qlar</span>
-            <div className="w-6 h-6 rounded-lg bg-blue-50 text-blue-700 flex items-center justify-center">
+            <div className="w-6 h-6 rounded-lg bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 flex items-center justify-center">
               <Mail className="w-3.5 h-3.5" />
             </div>
           </div>
-          <div className={`text-xl sm:text-2xl font-black ${noEmailCount > 0 ? 'text-blue-700' : 'text-slate-700'}`}>
-            {noEmailCount} <span className="text-xs text-slate-500 font-normal">nafar</span>
+          <div className={`text-xl sm:text-2xl font-black ${noEmailCount > 0 ? 'text-blue-700 dark:text-blue-400' : 'text-slate-700 dark:text-slate-300'}`}>
+            {noEmailCount} <span className="text-xs text-slate-500 dark:text-slate-400 font-normal">nafar</span>
           </div>
-          <div className="text-[11px] text-blue-600 font-medium mt-0.5">
+          <div className="text-[11px] text-blue-600 dark:text-blue-400 font-medium mt-0.5">
             Zaxirada bo'sh: {availableEmailCount} ta
           </div>
         </div>
       </div>
 
       {/* Filter and Search Bar */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-3">
+      <div className="bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 rounded-2xl p-3.5 sm:p-4 shadow-xs space-y-3 apple-glass">
         <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5">
           {/* Search box */}
           <div className="relative flex-1">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Ustoz ismi, fani, pasport yoki email bo'yicha qidirish..."
-              className="w-full pl-9 pr-8 py-2 bg-slate-50 hover:bg-slate-100/70 focus:bg-white border border-slate-200 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-purple-600 transition-colors"
+              className="w-full pl-9 pr-8 py-2 bg-slate-50 dark:bg-slate-950/75 hover:bg-slate-100/70 dark:hover:bg-slate-900 focus:bg-white dark:focus:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-purple-600 transition-colors"
             />
             {searchQuery && (
               <button
                 onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 dark:hover:text-slate-300"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
@@ -665,8 +665,8 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
               onClick={() => setStatusFilter('all')}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                 statusFilter === 'all'
-                  ? 'bg-slate-900 text-white shadow-2xs'
-                  : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  ? 'bg-slate-900 dark:bg-indigo-600 text-white shadow-2xs'
+                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
             >
               Barchasi ({teachers.length})
@@ -676,7 +676,7 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                 statusFilter === 'certified'
                   ? 'bg-emerald-600 text-white shadow-2xs'
-                  : 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
+                  : 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/70'
               }`}
             >
               Sertifikat olganlar ({certifiedCount})
@@ -686,7 +686,7 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                 statusFilter === 'pending'
                   ? 'bg-amber-600 text-white shadow-2xs'
-                  : 'bg-amber-50 text-amber-700 hover:bg-amber-100'
+                  : 'bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/70'
               }`}
             >
               Kutilmoqda ({pendingCount})
@@ -696,7 +696,7 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                 statusFilter === 'debt'
                   ? 'bg-rose-600 text-white shadow-2xs'
-                  : 'bg-rose-50 text-rose-700 hover:bg-rose-100'
+                  : 'bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/70'
               }`}
             >
               Qarzdorlar ({indebtedTeachers.length})
@@ -706,7 +706,7 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap cursor-pointer ${
                 statusFilter === 'no-email'
                   ? 'bg-blue-600 text-white shadow-2xs'
-                  : 'bg-blue-50 text-blue-700 hover:bg-blue-100'
+                  : 'bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/70'
               }`}
             >
               Email yo'qlar ({noEmailCount})
@@ -715,17 +715,17 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
         </div>
 
         {/* Quick Sorting Toolbar ("Sartirofka") */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider flex items-center gap-1">
-              <ArrowUpDown className="w-3 h-3 text-purple-600" />
+            <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider flex items-center gap-1">
+              <ArrowUpDown className="w-3 h-3 text-purple-600 dark:text-purple-400" />
               Sartirofka:
             </span>
 
             <button
               onClick={() => handleSortToggle('name')}
               className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
-                sortField === 'name' ? 'bg-purple-100 text-purple-900 border border-purple-300' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                sortField === 'name' ? 'bg-purple-100 dark:bg-purple-950/80 text-purple-900 dark:text-purple-200 border border-purple-300 dark:border-purple-700' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
             >
               <span>Ism (A-Z)</span>
@@ -735,7 +735,7 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
             <button
               onClick={() => handleSortToggle('subject')}
               className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
-                sortField === 'subject' ? 'bg-purple-100 text-purple-900 border border-purple-300' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                sortField === 'subject' ? 'bg-purple-100 dark:bg-purple-950/80 text-purple-900 dark:text-purple-200 border border-purple-300 dark:border-purple-700' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
             >
               <span>Fani bo'yicha</span>
@@ -745,7 +745,7 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
             <button
               onClick={() => handleSortToggle('status')}
               className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
-                sortField === 'status' ? 'bg-purple-100 text-purple-900 border border-purple-300' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                sortField === 'status' ? 'bg-purple-100 dark:bg-purple-950/80 text-purple-900 dark:text-purple-200 border border-purple-300 dark:border-purple-700' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
             >
               <span>Holat (Tayyor birinchi)</span>
@@ -755,7 +755,7 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
             <button
               onClick={() => handleSortToggle('debt')}
               className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
-                sortField === 'debt' ? 'bg-purple-100 text-purple-900 border border-purple-300' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                sortField === 'debt' ? 'bg-purple-100 dark:bg-purple-950/80 text-purple-900 dark:text-purple-200 border border-purple-300 dark:border-purple-700' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
             >
               <span>Qarzdorlik bo'yicha</span>
@@ -765,7 +765,7 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
             <button
               onClick={() => handleSortToggle('date')}
               className={`px-2.5 py-1 rounded-lg text-xs font-semibold flex items-center gap-1 transition-colors cursor-pointer ${
-                sortField === 'date' ? 'bg-purple-100 text-purple-900 border border-purple-300' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                sortField === 'date' ? 'bg-purple-100 dark:bg-purple-950/80 text-purple-900 dark:text-purple-200 border border-purple-300 dark:border-purple-700' : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
               }`}
             >
               <span>Eng yangilar</span>
@@ -773,14 +773,14 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
             </button>
           </div>
 
-          <div className="text-[11px] text-slate-500">
-            Ko'rsatilmoqda: <span className="font-bold text-slate-800">{filteredAndSortedTeachers.length}</span> / {totalTeachers} nafar ustoz
+          <div className="text-[11px] text-slate-500 dark:text-slate-400">
+            Ko'rsatilmoqda: <span className="font-bold text-slate-800 dark:text-slate-200">{filteredAndSortedTeachers.length}</span> / {totalTeachers} nafar ustoz
           </div>
         </div>
 
         {/* Multi-select Floating Action Bar */}
         {selectedIds.size > 0 && (
-          <div className="p-2.5 rounded-xl bg-purple-900 text-white flex flex-wrap items-center justify-between gap-2 shadow-lg animate-fade-in text-xs">
+          <div className="p-2.5 rounded-xl bg-purple-900 dark:bg-purple-950 border border-purple-700 text-white flex flex-wrap items-center justify-between gap-2 shadow-lg animate-fade-in text-xs">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
               <span className="font-bold">
@@ -833,9 +833,9 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
         )}
 
         {/* Table of teachers */}
-        <div className="overflow-x-auto rounded-xl border border-slate-200">
+        <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700/80">
           <table className="w-full text-left text-xs">
-            <thead className="bg-slate-50/90 text-slate-600 font-bold border-b border-slate-200 select-none">
+            <thead className="bg-slate-50/90 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-700 select-none">
               <tr>
                 <th className="py-2.5 px-3 w-8 text-center">
                   <input
@@ -846,46 +846,46 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
                     title="Barchasini tanlash"
                   />
                 </th>
-                <th className="py-2.5 px-2 w-8 text-slate-400">#</th>
+                <th className="py-2.5 px-2 w-8 text-slate-400 dark:text-slate-500">#</th>
                 <th 
                   onClick={() => handleSortToggle('name')}
-                  className="py-2.5 px-3 cursor-pointer hover:text-purple-700"
+                  className="py-2.5 px-3 cursor-pointer hover:text-purple-700 dark:hover:text-purple-300"
                 >
                   <div className="flex items-center gap-1">
                     <span>Ustoz F.I.SH & Mutaxassisligi</span>
-                    {sortField === 'name' && (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-purple-600" /> : <ArrowDown className="w-3 h-3 text-purple-600" />)}
+                    {sortField === 'name' && (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-purple-600 dark:text-purple-400" /> : <ArrowDown className="w-3 h-3 text-purple-600 dark:text-purple-400" />)}
                   </div>
                 </th>
                 <th className="py-2.5 px-3">Pasport / JShShIR</th>
                 <th className="py-2.5 px-3">Coursera Login & Parol</th>
                 <th 
                   onClick={() => handleSortToggle('status')}
-                  className="py-2.5 px-3 cursor-pointer hover:text-purple-700"
+                  className="py-2.5 px-3 cursor-pointer hover:text-purple-700 dark:hover:text-purple-300"
                 >
                   <div className="flex items-center gap-1">
                     <span>Sertifikat Havolasi</span>
-                    {sortField === 'status' && (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-purple-600" /> : <ArrowDown className="w-3 h-3 text-purple-600" />)}
+                    {sortField === 'status' && (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-purple-600 dark:text-purple-400" /> : <ArrowDown className="w-3 h-3 text-purple-600 dark:text-purple-400" />)}
                   </div>
                 </th>
                 <th 
                   onClick={() => handleSortToggle('debt')}
-                  className="py-2.5 px-3 cursor-pointer hover:text-purple-700"
+                  className="py-2.5 px-3 cursor-pointer hover:text-purple-700 dark:hover:text-purple-300"
                 >
                   <div className="flex items-center gap-1">
                     <span>To'lov & Qarz</span>
-                    {sortField === 'debt' && (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-purple-600" /> : <ArrowDown className="w-3 h-3 text-purple-600" />)}
+                    {sortField === 'debt' && (sortOrder === 'asc' ? <ArrowUp className="w-3 h-3 text-purple-600 dark:text-purple-400" /> : <ArrowDown className="w-3 h-3 text-purple-600 dark:text-purple-400" />)}
                   </div>
                 </th>
                 <th className="py-2.5 px-3 text-right">Amallar</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100 bg-white">
+            <tbody className="divide-y divide-slate-100 dark:divide-slate-800 bg-white dark:bg-slate-900/60">
               {filteredAndSortedTeachers.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 text-center text-slate-400">
-                    <GraduationCap className="w-10 h-10 mx-auto mb-2 text-slate-300" />
-                    <p className="font-bold text-slate-700 text-sm">Ustozlar topilmadi</p>
-                    <p className="text-xs text-slate-400 mt-1">
+                  <td colSpan={8} className="py-12 text-center text-slate-400 dark:text-slate-500">
+                    <GraduationCap className="w-10 h-10 mx-auto mb-2 text-slate-300 dark:text-slate-600" />
+                    <p className="font-bold text-slate-700 dark:text-slate-200 text-sm">Ustozlar topilmadi</p>
+                    <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">
                       {searchQuery ? "Qidiruv bo'yicha hech narsa chiqmadi." : "Yuqoridagi \"Matn orqali kiritish\" tugmasini bosib ustozlar ro'yxatini kiriting."}
                     </p>
                   </td>
@@ -900,7 +900,7 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
                   return (
                     <tr 
                       key={teacher.id} 
-                      className={`transition-colors ${isSelected ? 'bg-purple-50/50 hover:bg-purple-50' : 'hover:bg-slate-50/70'}`}
+                      className={`transition-colors ${isSelected ? 'bg-purple-50/50 dark:bg-purple-950/40 hover:bg-purple-50 dark:hover:bg-purple-950/60' : 'hover:bg-slate-50/70 dark:hover:bg-slate-800/50'}`}
                     >
                       {/* Checkbox */}
                       <td className="py-3 px-3 text-center">
@@ -913,7 +913,7 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
                       </td>
 
                       {/* Number */}
-                      <td className="py-3 px-2 text-slate-400 font-mono text-[11px]">
+                      <td className="py-3 px-2 text-slate-400 dark:text-slate-500 font-mono text-[11px]">
                         {index + 1}
                       </td>
 
@@ -921,23 +921,23 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
                       <td className="py-3 px-3">
                         <div className="flex items-center gap-2">
                           <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${
-                            teacher.status === 'certified' ? 'bg-emerald-500 ring-2 ring-emerald-200' : teacher.status === 'error' ? 'bg-rose-500 ring-2 ring-rose-200' : 'bg-purple-500 ring-2 ring-purple-200'
+                            teacher.status === 'certified' ? 'bg-emerald-500 ring-2 ring-emerald-200 dark:ring-emerald-900' : teacher.status === 'error' ? 'bg-rose-500 ring-2 ring-rose-200 dark:ring-rose-900' : 'bg-purple-500 ring-2 ring-purple-200 dark:ring-purple-900'
                           }`} />
                           <div>
-                            <div className="font-bold text-slate-900 flex items-center gap-1.5 flex-wrap">
+                            <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5 flex-wrap">
                               <span className="text-xs sm:text-sm">{teacher.fullName}</span>
-                              <span className="text-[9px] font-extrabold px-1.5 py-0.2 rounded bg-purple-100 text-purple-800 border border-purple-200 uppercase tracking-wider">
+                              <span className="text-[9px] font-extrabold px-1.5 py-0.2 rounded bg-purple-100 dark:bg-purple-950/80 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-700/60 uppercase tracking-wider">
                                 Ustoz
                               </span>
                             </div>
-                            <div className="text-[11px] text-slate-500 flex items-center gap-2 mt-0.5 flex-wrap">
+                            <div className="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-2 mt-0.5 flex-wrap">
                               {teacher.subject && (
-                                <span className="font-semibold text-purple-700 bg-purple-50 px-1.5 py-0.2 rounded border border-purple-100">
+                                <span className="font-semibold text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/60 px-1.5 py-0.2 rounded border border-purple-100 dark:border-purple-800/60">
                                   {teacher.subject}
                                 </span>
                               )}
                               {teacher.phone && (
-                                <span className="font-mono text-slate-600">{teacher.phone}</span>
+                                <span className="font-mono text-slate-600 dark:text-slate-300">{teacher.phone}</span>
                               )}
                             </div>
                           </div>
@@ -950,34 +950,34 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
                           <div className="space-y-0.5">
                             <div 
                               onClick={() => handleCopy(teacher.passportOrId || '', 'Pasport seriya')}
-                              className="font-mono font-bold text-slate-800 hover:text-blue-700 cursor-pointer flex items-center gap-1 group"
+                              className="font-mono font-bold text-slate-800 dark:text-slate-200 hover:text-blue-700 dark:hover:text-blue-400 cursor-pointer flex items-center gap-1 group"
                               title="Nusxalash uchun bosing"
                             >
                               <span>{teacher.passportOrId}</span>
-                              <Copy className="w-3 h-3 text-slate-400 group-hover:text-blue-600 opacity-60 group-hover:opacity-100 transition-opacity" />
+                              <Copy className="w-3 h-3 text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400 opacity-60 group-hover:opacity-100 transition-opacity" />
                             </div>
                             {passportDigits && (
                               <button
                                 onClick={() => handleCopy(passportDigits, 'Raqam')}
-                                className="text-[10px] text-slate-500 hover:text-blue-600 font-mono underline block"
+                                className="text-[10px] text-slate-500 dark:text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 font-mono underline block"
                                 title="Faqat raqamlarni nusxalash"
                               >
                                 Raqam: {passportDigits}
                               </button>
                             )}
                             {teacher.birthDate && (
-                              <div className="text-[10px] text-slate-500 font-mono flex items-center gap-1 mt-0.5">
+                              <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono flex items-center gap-1 mt-0.5">
                                 <span>Tug'ilgan: {teacher.birthDate}</span>
                               </div>
                             )}
                           </div>
                         ) : (
                           <div>
-                            <span className="text-amber-600 text-[11px] font-medium bg-amber-50 px-1.5 py-0.5 rounded border border-amber-200">
+                            <span className="text-amber-600 dark:text-amber-300 text-[11px] font-medium bg-amber-50 dark:bg-amber-950/70 px-1.5 py-0.5 rounded border border-amber-200 dark:border-amber-700/60">
                               Kiritilmagan
                             </span>
                             {teacher.birthDate && (
-                              <div className="text-[10px] text-slate-500 font-mono flex items-center gap-1 mt-0.5">
+                              <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono flex items-center gap-1 mt-0.5">
                                 <span>Tug'ilgan: {teacher.birthDate}</span>
                               </div>
                             )}
@@ -991,31 +991,31 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
                           <div className="space-y-0.5">
                             <div 
                               onClick={() => handleCopy(teacher.assignedEmail || '', 'Email')}
-                              className="font-mono text-[11px] text-blue-700 hover:underline cursor-pointer flex items-center gap-1 group font-semibold"
+                              className="font-mono text-[11px] text-blue-700 dark:text-blue-400 hover:underline cursor-pointer flex items-center gap-1 group font-semibold"
                               title="Emailni nusxalash"
                             >
-                              <Mail className="w-3 h-3 text-blue-500 flex-shrink-0" />
+                              <Mail className="w-3 h-3 text-blue-500 dark:text-blue-400 flex-shrink-0" />
                               <span className="truncate max-w-[150px]">{teacher.assignedEmail}</span>
-                              <Copy className="w-2.5 h-2.5 text-slate-400 group-hover:text-blue-600" />
+                              <Copy className="w-2.5 h-2.5 text-slate-400 group-hover:text-blue-600 dark:group-hover:text-blue-400" />
                             </div>
                             {teacher.assignedPassword && (
                               <div 
                                 onClick={() => handleCopy(teacher.assignedPassword || '', 'Parol')}
-                                className="font-mono text-[10px] text-slate-600 hover:text-slate-900 cursor-pointer flex items-center gap-1 group"
+                                className="font-mono text-[10px] text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200 cursor-pointer flex items-center gap-1 group"
                                 title="Parolni nusxalash"
                               >
                                 <span>Parol: {teacher.assignedPassword}</span>
-                                <Copy className="w-2.5 h-2.5 text-slate-400 group-hover:text-slate-700" />
+                                <Copy className="w-2.5 h-2.5 text-slate-400 group-hover:text-slate-700 dark:group-hover:text-slate-200" />
                               </div>
                             )}
                           </div>
                         ) : (
                           <div className="flex items-center gap-1.5">
-                            <span className="text-slate-400 text-[11px]">Email yo'q</span>
+                            <span className="text-slate-400 dark:text-slate-500 text-[11px]">Email yo'q</span>
                             {onAssignEmailFromPool && (
                               <button
                                 onClick={() => onAssignEmailFromPool(teacher.id)}
-                                className="px-2 py-0.8 text-[11px] font-bold bg-blue-50 text-blue-700 hover:bg-blue-100 rounded-md border border-blue-200 cursor-pointer transition-colors active:scale-95 flex items-center gap-1 shadow-2xs"
+                                className="px-2 py-0.8 text-[11px] font-bold bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 hover:bg-blue-100 dark:hover:bg-blue-900/70 rounded-md border border-blue-200 dark:border-blue-700/60 cursor-pointer transition-colors active:scale-95 flex items-center gap-1 shadow-2xs"
                                 title="Zaxiradan avtomatik email biriktirish va saqlash"
                               >
                                 <Plus className="w-3 h-3" />
@@ -1036,17 +1036,17 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
                                   href={teacher.certificateLink}
                                   target="_blank"
                                   rel="noreferrer"
-                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 transition-colors"
+                                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/60 transition-colors"
                                   title="Coursera sertifikatini ochish"
                                 >
-                                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                  <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                                   <span>Sertifikat</span>
-                                  <ExternalLink className="w-3 h-3 text-emerald-700" />
+                                  <ExternalLink className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
                                 </a>
                                 <button
                                   type="button"
                                   onClick={() => handleFastPasteCertForTeacher(teacher)}
-                                  className="p-1 text-slate-400 hover:text-purple-700 hover:bg-purple-50 rounded transition-colors cursor-pointer"
+                                  className="p-1 text-slate-400 hover:text-purple-700 dark:hover:text-purple-300 hover:bg-purple-50 dark:hover:bg-purple-950/60 rounded transition-colors cursor-pointer"
                                   title="Sertifikat havolasini yangilash / qayta qo'yish"
                                 >
                                   <RotateCcw className="w-3 h-3" />
@@ -1069,7 +1069,7 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
                               <button
                                 type="button"
                                 onClick={() => setFastPasteModalTeacher(teacher)}
-                                className="text-[10px] text-slate-500 hover:text-purple-700 hover:underline cursor-pointer"
+                                className="text-[10px] text-slate-500 dark:text-slate-400 hover:text-purple-700 dark:hover:text-purple-300 hover:underline cursor-pointer"
                                 title="Havolani qo'lda yozib kiritish"
                               >
                                 Havola
@@ -1082,7 +1082,7 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
                             {teacher.status !== 'certified' && (
                               <button
                                 onClick={() => handleQuickStatusChange(teacher, 'certified')}
-                                className="text-emerald-700 hover:underline font-bold"
+                                className="text-emerald-700 dark:text-emerald-400 hover:underline font-bold"
                               >
                                 [✓ Tayyor]
                               </button>
@@ -1090,7 +1090,7 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
                             {teacher.status !== 'pending' && (
                               <button
                                 onClick={() => handleQuickStatusChange(teacher, 'pending')}
-                                className="text-amber-700 hover:underline font-bold"
+                                className="text-amber-700 dark:text-amber-400 hover:underline font-bold"
                               >
                                 [⏳ Kutilmoqda]
                               </button>
@@ -1098,7 +1098,7 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
                             {teacher.status !== 'error' && (
                               <button
                                 onClick={() => handleQuickStatusChange(teacher, 'error')}
-                                className="text-rose-700 hover:underline font-bold"
+                                className="text-rose-700 dark:text-rose-400 hover:underline font-bold"
                               >
                                 [✕ Xato]
                               </button>
@@ -1111,17 +1111,17 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
                       <td className="py-3 px-3">
                         <div className="space-y-0.5">
                           {isPaid ? (
-                            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                              <Check className="w-3 h-3 text-emerald-600" />
+                            <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/60">
+                              <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                               <span>To'langan ({teacher.paidAmount?.toLocaleString()} so'm)</span>
                             </div>
                           ) : (
                             <div>
-                              <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-50 text-rose-800 border border-rose-200">
-                                <AlertTriangle className="w-3 h-3 text-rose-600" />
+                              <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-rose-50 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-700/60">
+                                <AlertTriangle className="w-3 h-3 text-rose-600 dark:text-rose-400" />
                                 <span>Qarzdor: {debt.toLocaleString()} so'm</span>
                               </div>
-                              <div className="text-[10px] text-slate-500 mt-0.5">
+                              <div className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5">
                                 Narx: {teacher.price?.toLocaleString()} | To'langan: {teacher.paidAmount?.toLocaleString() || 0}
                               </div>
                             </div>
@@ -1130,14 +1130,14 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
                           <div className="pt-0.5 flex items-center gap-2">
                             <button
                               onClick={() => setPaymentEditTeacher(teacher)}
-                              className="text-[10px] text-blue-600 hover:underline font-semibold cursor-pointer"
+                              className="text-[10px] text-blue-600 dark:text-blue-400 hover:underline font-semibold cursor-pointer"
                             >
                               Tahrirlash
                             </button>
                             {!isPaid && (
                               <button
                                 onClick={() => handleQuickMarkPaid(teacher)}
-                                className="text-[10px] text-emerald-700 hover:underline font-bold cursor-pointer"
+                                className="text-[10px] text-emerald-700 dark:text-emerald-400 hover:underline font-bold cursor-pointer"
                               >
                                 To'liq to'landi
                               </button>
@@ -1154,7 +1154,7 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
                               setEditingTeacher(teacher);
                               setIsSingleModalOpen(true);
                             }}
-                            className="p-1.5 rounded-lg text-slate-500 hover:text-slate-900 hover:bg-slate-100 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                             title="Tahrirlash"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
@@ -1164,7 +1164,7 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
                               onDeleteTeacher(teacher.id);
                               showToast(`"${teacher.fullName}" ro'yxatdan o'chirildi`, 'info');
                             }}
-                            className="p-1.5 rounded-lg text-rose-500 hover:text-rose-700 hover:bg-rose-50 transition-colors cursor-pointer"
+                            className="p-1.5 rounded-lg text-rose-500 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/60 transition-colors cursor-pointer"
                             title="O'chirish"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -1255,25 +1255,25 @@ export const TeacherCertificatesTab: React.FC<TeacherCertificatesTabProps> = ({
 
       {/* MODAL 5: BATCH DELETE CONFIRMATION */}
       {batchDeleteConfirmOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-          <div className="bg-white rounded-2xl max-w-sm w-full border border-slate-200 shadow-2xl p-5 space-y-4">
-            <div className="flex items-center gap-3 text-rose-600">
-              <div className="w-10 h-10 rounded-xl bg-rose-50 flex items-center justify-center">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/75 backdrop-blur-xs">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full border border-slate-200 dark:border-slate-700 shadow-2xl p-5 space-y-4">
+            <div className="flex items-center gap-3 text-rose-600 dark:text-rose-400">
+              <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/70 flex items-center justify-center">
                 <Trash2 className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Ustozlarni o'chirish</h3>
-                <p className="text-xs text-slate-500">Bu amalni ortga qaytarib bo'lmaydi</p>
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">Ustozlarni o'chirish</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Bu amalni ortga qaytarib bo'lmaydi</p>
               </div>
             </div>
-            <p className="text-xs text-slate-700">
+            <p className="text-xs text-slate-700 dark:text-slate-300">
               Rostdan ham tanlangan <b>{selectedIds.size}</b> nafar ustozni o'chirib yubormoqchimisiz?
             </p>
-            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+            <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setBatchDeleteConfirmOpen(false)}
-                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 cursor-pointer"
+                className="px-3.5 py-1.5 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
               >
                 Bekor qilish
               </button>
@@ -1323,26 +1323,26 @@ const FastPasteCertModal: React.FC<FastPasteCertModalProps> = ({ teacher, onClos
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-      <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl p-5 space-y-4">
-        <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/75 backdrop-blur-xs">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-700 shadow-2xl p-5 space-y-4">
+        <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
               <Award className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-900">Sertifikat havolasini kiritish</h3>
-              <p className="text-[11px] text-slate-500">{teacher.fullName}</p>
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">Sertifikat havolasini kiritish</h3>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">{teacher.fullName}</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-1 rounded-lg hover:bg-slate-100 text-slate-400">
+          <button onClick={onClose} className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3 text-xs">
           <div>
-            <label className="block text-slate-700 font-bold mb-1">
+            <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1">
               Coursera sertifikat havolasi:
             </label>
             <input
@@ -1352,15 +1352,15 @@ const FastPasteCertModal: React.FC<FastPasteCertModalProps> = ({ teacher, onClos
               value={link}
               onChange={(e) => setLink(e.target.value)}
               placeholder="https://www.coursera.org/verify/..."
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:border-emerald-600 font-mono text-xs"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-emerald-600 font-mono text-xs"
             />
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+          <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold cursor-pointer"
             >
               Bekor qilish
             </button>
@@ -1432,31 +1432,31 @@ const TextImportTeachersModal: React.FC<TextImportTeachersModalProps> = ({ onClo
   }, [rawText, defaultSubject, defaultPrice, defaultPaid]);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-      <div className="bg-white rounded-2xl max-w-2xl w-full border border-slate-200 shadow-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/75 backdrop-blur-xs">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-2xl w-full border border-slate-200 dark:border-slate-700 shadow-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 flex items-center justify-center">
               <FileText className="w-4 h-4" />
             </div>
             <div>
-              <h3 className="text-sm font-bold text-slate-900">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
                 Ustozlarni Matn Shaklida Kiritish (Nusxalash)
               </h3>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 Telegram, Word yoki jadvaldan ustozlar ro'yxatini to'g'ridan-to'g'ri nusxalab qo'ying.
               </p>
             </div>
           </div>
-          <button onClick={onClose} className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600">
+          <button onClick={onClose} className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         {/* Global defaults */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-700 text-xs">
           <div>
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+            <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
               Sukut bo'yicha Fan / Mutaxassislik:
             </label>
             <input
@@ -1464,18 +1464,18 @@ const TextImportTeachersModal: React.FC<TextImportTeachersModalProps> = ({ onClo
               value={defaultSubject}
               onChange={(e) => setDefaultSubject(e.target.value)}
               placeholder="Masalan: Informatika"
-              className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs"
+              className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-lg text-xs"
             />
           </div>
           <div>
-            <label className="block text-[11px] font-bold text-slate-700 mb-1">
+            <label className="block text-[11px] font-bold text-slate-700 dark:text-slate-300 mb-1">
               Sertifikat narxi (so'm):
             </label>
             <input
               type="number"
               value={defaultPrice}
               onChange={(e) => setDefaultPrice(Number(e.target.value) || 0)}
-              className="w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs font-mono"
+              className="w-full px-2.5 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white rounded-lg text-xs font-mono"
             />
           </div>
           <div className="flex items-center gap-2 pt-4">
@@ -1486,7 +1486,7 @@ const TextImportTeachersModal: React.FC<TextImportTeachersModalProps> = ({ onClo
               onChange={(e) => setDefaultPaid(e.target.checked)}
               className="rounded text-purple-600 focus:ring-purple-500 cursor-pointer"
             />
-            <label htmlFor="defaultPaid" className="text-xs font-semibold text-slate-700 cursor-pointer">
+            <label htmlFor="defaultPaid" className="text-xs font-semibold text-slate-700 dark:text-slate-300 cursor-pointer">
               To'lov to'langan deb belgilansin
             </label>
           </div>
@@ -1494,7 +1494,7 @@ const TextImportTeachersModal: React.FC<TextImportTeachersModalProps> = ({ onClo
 
         {/* Textarea */}
         <div className="space-y-1.5">
-          <label className="block text-xs font-bold text-slate-800">
+          <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
             Ustozlar matni (Har bir qatorga bitta ustoz):
           </label>
           <textarea
@@ -1502,9 +1502,9 @@ const TextImportTeachersModal: React.FC<TextImportTeachersModalProps> = ({ onClo
             value={rawText}
             onChange={(e) => setRawText(e.target.value)}
             placeholder={`Masalan:\nKarimov Dilshod | Informatika | AA 1234567 | +998901234567\nSobirova Ra'no | Fizika | AB 9876543\nNazarov Elyor | Matematika`}
-            className="w-full p-3 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono focus:bg-white focus:outline-none focus:border-purple-600 leading-relaxed"
+            className="w-full p-3 bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl text-xs font-mono focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-purple-600 leading-relaxed"
           />
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
             💡 <strong>Format:</strong> Har bir qatorda ustoz ismini yozing. Fan yoki pasportni <code>|</code>, <code>tab</code> yoki <code>-</code> bilan ajratishingiz mumkin.
           </p>
         </div>
@@ -1512,26 +1512,26 @@ const TextImportTeachersModal: React.FC<TextImportTeachersModalProps> = ({ onClo
         {/* Preview */}
         {parsedPreview.length > 0 && (
           <div className="space-y-1.5">
-            <div className="flex items-center justify-between text-xs font-bold text-slate-700">
+            <div className="flex items-center justify-between text-xs font-bold text-slate-700 dark:text-slate-300">
               <span>Aniqlangan ustozlar ro'yxati:</span>
-              <span className="text-purple-700 font-bold">{parsedPreview.length} nafar ustoz</span>
+              <span className="text-purple-700 dark:text-purple-300 font-bold">{parsedPreview.length} nafar ustoz</span>
             </div>
-            <div className="max-h-40 overflow-y-auto border border-slate-200 rounded-xl p-2 bg-slate-50 text-xs divide-y divide-slate-200">
+            <div className="max-h-40 overflow-y-auto border border-slate-200 dark:border-slate-700 rounded-xl p-2 bg-slate-50 dark:bg-slate-950/70 text-xs divide-y divide-slate-200 dark:divide-slate-800">
               {parsedPreview.map((item, idx) => (
                 <div key={idx} className="py-1.5 flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono text-slate-400 text-[11px]">{idx + 1}.</span>
-                    <span className="font-semibold text-slate-800">{item.fullName}</span>
-                    <span className="text-[11px] text-purple-700 bg-purple-100 px-1.5 py-0.2 rounded font-medium">
+                    <span className="font-mono text-slate-400 dark:text-slate-500 text-[11px]">{idx + 1}.</span>
+                    <span className="font-semibold text-slate-800 dark:text-slate-200">{item.fullName}</span>
+                    <span className="text-[11px] text-purple-700 dark:text-purple-300 bg-purple-100 dark:bg-purple-950/80 px-1.5 py-0.2 rounded font-medium">
                       {item.subject}
                     </span>
                     {item.passportOrId && (
-                      <span className="text-[11px] font-mono text-slate-500">
+                      <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">
                         ({item.passportOrId})
                       </span>
                     )}
                   </div>
-                  <span className="text-[11px] font-bold text-emerald-700 font-mono">
+                  <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-400 font-mono">
                     {item.price.toLocaleString()} so'm {item.paidAmount > 0 ? '(To\'langan)' : '(Qarzdor)'}
                   </span>
                 </div>
@@ -1541,10 +1541,10 @@ const TextImportTeachersModal: React.FC<TextImportTeachersModalProps> = ({ onClo
         )}
 
         {/* Buttons */}
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
+        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
           <button
             onClick={onClose}
-            className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 text-xs font-semibold cursor-pointer"
+            className="px-4 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-semibold cursor-pointer"
           >
             Bekor qilish
           </button>
@@ -1607,25 +1607,25 @@ const SingleTeacherModal: React.FC<SingleTeacherModalProps> = ({ teacher, onClos
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-      <div className="bg-white rounded-2xl max-w-lg w-full border border-slate-200 shadow-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/75 backdrop-blur-xs">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-lg w-full border border-slate-200 dark:border-slate-700 shadow-2xl p-5 space-y-4 max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-950/70 text-purple-700 dark:text-purple-300 flex items-center justify-center">
               <GraduationCap className="w-4 h-4" />
             </div>
-            <h3 className="text-sm font-bold text-slate-900">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
               {teacher ? "Ustoz ma'lumotlarini tahrirlash" : "Yakka ustoz qo'shish"}
             </h3>
           </div>
-          <button onClick={onClose} className="p-1 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-600">
+          <button onClick={onClose} className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-3 text-xs">
           <div>
-            <label className="block text-slate-700 font-bold mb-1">
+            <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1">
               Ustoz F.I.SH <span className="text-rose-500">*</span>:
             </label>
             <input
@@ -1634,18 +1634,18 @@ const SingleTeacherModal: React.FC<SingleTeacherModalProps> = ({ teacher, onClos
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="Masalan: Karimov Dilshod Nematovich"
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:border-purple-600 text-xs font-semibold"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-purple-600 text-xs font-semibold"
             />
           </div>
 
           <div>
-            <label className="block text-slate-700 font-bold mb-1">Fani / Mutaxassisligi:</label>
+            <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1">Fani / Mutaxassisligi:</label>
             <input
               type="text"
               value={subject}
               onChange={(e) => setSubject(e.target.value)}
               placeholder="Masalan: Informatika"
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:border-purple-600 text-xs"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-purple-600 text-xs"
             />
             {/* Quick subject chips */}
             <div className="flex flex-wrap gap-1 mt-1.5">
@@ -1654,7 +1654,7 @@ const SingleTeacherModal: React.FC<SingleTeacherModalProps> = ({ teacher, onClos
                   type="button"
                   key={s}
                   onClick={() => setSubject(s)}
-                  className="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-purple-50 text-slate-600 hover:text-purple-700 text-[10px] transition-colors cursor-pointer"
+                  className="px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/70 text-slate-600 dark:text-slate-300 hover:text-purple-700 dark:hover:text-purple-300 text-[10px] transition-colors cursor-pointer"
                 >
                   {s}
                 </button>
@@ -1664,68 +1664,68 @@ const SingleTeacherModal: React.FC<SingleTeacherModalProps> = ({ teacher, onClos
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <div>
-              <label className="block text-slate-700 font-bold mb-1">Pasport / JShShIR:</label>
+              <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1">Pasport / JShShIR:</label>
               <input
                 type="text"
                 value={passportOrId}
                 onChange={(e) => setPassportOrId(e.target.value)}
                 placeholder="AA 1234567 yoki 14 raqam"
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:border-purple-600 font-mono text-xs"
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-purple-600 font-mono text-xs"
               />
             </div>
             <div>
-              <label className="block text-slate-700 font-bold mb-1">Tug'ilgan sana:</label>
+              <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1">Tug'ilgan sana:</label>
               <input
                 type="text"
                 value={birthDate}
                 onChange={(e) => setBirthDate(e.target.value)}
                 placeholder="DD.MM.YYYY (masalan: 15.04.1988)"
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:border-purple-600 font-mono text-xs"
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-purple-600 font-mono text-xs"
               />
             </div>
           </div>
 
-          <div className="p-2 bg-emerald-50/80 border border-emerald-200 rounded-xl text-[11px] text-emerald-900 flex items-center gap-2">
+          <div className="p-2 bg-emerald-50/80 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-700/60 rounded-xl text-[11px] text-emerald-900 dark:text-emerald-200 flex items-center gap-2">
             <span className="text-sm">🙏</span>
             <span><strong>Ming bor uzr!</strong> Ustozning tug'ilgan sanasini kiritish joyi to'liq o'z joyiga qaytarildi va sozlandi.</span>
           </div>
 
           <div>
-            <label className="block text-slate-700 font-bold mb-1">Telefon raqami:</label>
+            <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1">Telefon raqami:</label>
             <input
               type="text"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
               placeholder="+998 90 123 45 67"
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:border-purple-600 font-mono text-xs"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-purple-600 font-mono text-xs"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <label className="block text-slate-700 font-bold mb-1">Coursera Email:</label>
+              <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1">Coursera Email:</label>
               <input
                 type="email"
                 value={assignedEmail}
                 onChange={(e) => setAssignedEmail(e.target.value)}
                 placeholder="pochta@gmail.com"
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:border-purple-600 font-mono text-xs"
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-purple-600 font-mono text-xs"
               />
             </div>
             <div>
-              <label className="block text-slate-700 font-bold mb-1">Coursera Parol:</label>
+              <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1">Coursera Parol:</label>
               <input
                 type="text"
                 value={assignedPassword}
                 onChange={(e) => setAssignedPassword(e.target.value)}
                 placeholder="Parol"
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:border-purple-600 font-mono text-xs"
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-purple-600 font-mono text-xs"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-slate-700 font-bold mb-1">Sertifikat Havolasi (Link):</label>
+            <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1">Sertifikat Havolasi (Link):</label>
             <input
               type="url"
               value={certificateLink}
@@ -1736,17 +1736,17 @@ const SingleTeacherModal: React.FC<SingleTeacherModalProps> = ({ teacher, onClos
                 }
               }}
               placeholder="https://coursera.org/verify/..."
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:outline-none focus:border-purple-600 font-mono text-[11px]"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 rounded-xl focus:bg-white dark:focus:bg-slate-900 focus:outline-none focus:border-purple-600 font-mono text-[11px]"
             />
           </div>
 
           <div className="grid grid-cols-3 gap-2.5">
             <div>
-              <label className="block text-slate-700 font-bold mb-1">Holati:</label>
+              <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1">Holati:</label>
               <select
                 value={status}
                 onChange={(e) => setStatus(e.target.value as any)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-bold text-xs"
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl font-bold text-xs"
               >
                 <option value="pending">Kutilmoqda</option>
                 <option value="certified">Sertifikat tayyor</option>
@@ -1754,30 +1754,30 @@ const SingleTeacherModal: React.FC<SingleTeacherModalProps> = ({ teacher, onClos
               </select>
             </div>
             <div>
-              <label className="block text-slate-700 font-bold mb-1">Narxi (so'm):</label>
+              <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1">Narxi (so'm):</label>
               <input
                 type="number"
                 value={price}
                 onChange={(e) => setPrice(Number(e.target.value))}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-mono font-bold text-xs"
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl font-mono font-bold text-xs"
               />
             </div>
             <div>
-              <label className="block text-slate-700 font-bold mb-1">To'langan (so'm):</label>
+              <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1">To'langan (so'm):</label>
               <input
                 type="number"
                 value={paidAmount}
                 onChange={(e) => setPaidAmount(Number(e.target.value))}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-mono font-bold text-xs"
+                className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl font-mono font-bold text-xs"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+          <div className="flex items-center justify-end gap-2 pt-3 border-t border-slate-100 dark:border-slate-800">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold cursor-pointer"
+              className="px-4 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold cursor-pointer"
             >
               Bekor qilish
             </button>
@@ -1808,44 +1808,44 @@ const PaymentEditModal: React.FC<PaymentEditModalProps> = ({ teacher, onClose, o
   const debt = Math.max(0, price - paidAmount);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs">
-      <div className="bg-white rounded-2xl max-w-md w-full border border-slate-200 shadow-2xl p-5 space-y-4">
-        <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/75 backdrop-blur-xs">
+      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-md w-full border border-slate-200 dark:border-slate-700 shadow-2xl p-5 space-y-4">
+        <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-2">
-            <CreditCard className="w-5 h-5 text-emerald-600" />
-            <h3 className="text-sm font-bold text-slate-900">
+            <CreditCard className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">
               To'lovni tahrirlash: {teacher.fullName}
             </h3>
           </div>
-          <button onClick={onClose} className="p-1 rounded-lg hover:bg-slate-100 text-slate-400">
+          <button onClick={onClose} className="p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200">
             <X className="w-4 h-4" />
           </button>
         </div>
 
         <div className="space-y-3 text-xs">
           <div>
-            <label className="block text-slate-700 font-bold mb-1">Sertifikat narxi (so'm):</label>
+            <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1">Sertifikat narxi (so'm):</label>
             <input
               type="number"
               value={price}
               onChange={(e) => setPrice(Number(e.target.value) || 0)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-mono font-bold"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 text-slate-900 dark:text-white rounded-xl font-mono font-bold"
             />
           </div>
 
           <div>
-            <label className="block text-slate-700 font-bold mb-1">To'langan summa (so'm):</label>
+            <label className="block text-slate-700 dark:text-slate-300 font-bold mb-1">To'langan summa (so'm):</label>
             <input
               type="number"
               value={paidAmount}
               onChange={(e) => setPaidAmount(Number(e.target.value) || 0)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl font-mono font-bold text-emerald-700"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 rounded-xl font-mono font-bold text-emerald-700 dark:text-emerald-400"
             />
           </div>
 
-          <div className="p-3 rounded-xl bg-slate-50 border border-slate-200 flex items-center justify-between font-bold">
-            <span className="text-slate-600">Qarzdorlik miqdori:</span>
-            <span className={debt > 0 ? 'text-rose-600 font-mono text-sm' : 'text-emerald-600'}>
+          <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-700 flex items-center justify-between font-bold">
+            <span className="text-slate-600 dark:text-slate-300">Qarzdorlik miqdori:</span>
+            <span className={debt > 0 ? 'text-rose-600 dark:text-rose-400 font-mono text-sm' : 'text-emerald-600 dark:text-emerald-400'}>
               {debt > 0 ? `${debt.toLocaleString()} so'm` : "To'liq to'langan (0 so'm)"}
             </span>
           </div>
@@ -1854,22 +1854,22 @@ const PaymentEditModal: React.FC<PaymentEditModalProps> = ({ teacher, onClose, o
             <button
               type="button"
               onClick={() => setPaidAmount(price)}
-              className="flex-1 py-1.5 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 font-bold hover:bg-emerald-100 transition-colors"
+              className="flex-1 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/60 font-bold hover:bg-emerald-100 dark:hover:bg-emerald-900/70 transition-colors"
             >
               To'liq to'landi ({price.toLocaleString()})
             </button>
             <button
               type="button"
               onClick={() => setPaidAmount(0)}
-              className="py-1.5 px-3 rounded-lg bg-slate-100 text-slate-600 hover:bg-slate-200 font-medium"
+              className="py-1.5 px-3 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 font-medium"
             >
               0 so'm
             </button>
           </div>
         </div>
 
-        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 text-xs">
-          <button onClick={onClose} className="px-4 py-2 rounded-xl text-slate-600 hover:bg-slate-100 font-semibold cursor-pointer">
+        <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100 dark:border-slate-800 text-xs">
+          <button onClick={onClose} className="px-4 py-2 rounded-xl text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold cursor-pointer">
             Bekor qilish
           </button>
           <button

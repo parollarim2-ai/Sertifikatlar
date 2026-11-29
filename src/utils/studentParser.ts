@@ -34,26 +34,148 @@ export function normalizePassportLetters(str: string): string {
 }
 
 /**
- * Normalizes Uzbek and Cyrillic names into Title Case
+ * Context-aware Uzbek Cyrillic-to-Latin transliteration.
+ * Preserves already-Latin characters while cleanly converting all Cyrillic letters
+ * (including Ў->O', Ғ->G', Қ->Q, Ҳ->H, Х->X, Ш->Sh, Ч->Ch, Ё->Yo, Ю->Yu, Я->Ya,
+ * context-sensitive Е->Ye/E, Ц->S/Ts, Ъ->', Ь->'').
+ */
+const CYRILLIC_VOWELS = new Set(['а', 'е', 'ё', 'и', 'о', 'у', 'э', 'ю', 'я', 'ў', 'ы']);
+const ALL_VOWELS_FOR_CONTEXT = new Set([
+  'а', 'е', 'ё', 'и', 'о', 'у', 'э', 'ю', 'я', 'ў', 'ы',
+  'a', 'e', 'i', 'o', 'u', 'y',
+]);
+
+function isWordBoundaryBefore(prevChar: string | undefined): boolean {
+  if (!prevChar) return true;
+  return /[\s\-.,;:!?()[\]{}"'ʻ’‘`/\\]/.test(prevChar);
+}
+
+function isUpperCyrOrLat(ch: string | undefined): boolean {
+  if (!ch) return false;
+  return ch !== ch.toLowerCase() && ch === ch.toUpperCase();
+}
+
+export function transliterateCyrillicToLatin(text: string): string {
+  if (!text) return '';
+  const norm = normalizeUzbekApostrophes(text);
+  // Fast exit if no Cyrillic chars exist
+  if (!/[\u0400-\u04FF]/.test(norm)) return norm;
+
+  const chars = Array.from(norm);
+  let out = '';
+
+  const singleMap: Record<string, string> = {
+    'А': 'A', 'а': 'a',
+    'Б': 'B', 'б': 'b',
+    'В': 'V', 'в': 'v',
+    'Г': 'G', 'г': 'g',
+    'Д': 'D', 'д': 'd',
+    'Ж': 'J', 'ж': 'j',
+    'З': 'Z', 'з': 'z',
+    'И': 'I', 'и': 'i',
+    'Й': 'Y', 'й': 'y',
+    'К': 'K', 'к': 'k',
+    'Л': 'L', 'л': 'l',
+    'М': 'M', 'м': 'm',
+    'Н': 'N', 'н': 'n',
+    'О': 'O', 'о': 'o',
+    'П': 'P', 'п': 'p',
+    'Р': 'R', 'р': 'r',
+    'С': 'S', 'с': 's',
+    'Т': 'T', 'т': 't',
+    'У': 'U', 'у': 'u',
+    'Ф': 'F', 'ф': 'f',
+    'Х': 'X', 'х': 'x',
+    'Э': 'E', 'э': 'e',
+    'Қ': 'Q', 'қ': 'q',
+    'Ҳ': 'H', 'ҳ': 'h',
+    'Ы': 'I', 'ы': 'i',
+  };
+
+  for (let i = 0; i < chars.length; i++) {
+    const ch = chars[i];
+    const prev = i > 0 ? chars[i - 1] : undefined;
+    const next = i + 1 < chars.length ? chars[i + 1] : undefined;
+    const prevLower = prev ? prev.toLowerCase() : '';
+    const allCapsNext = isUpperCyrOrLat(ch) && isUpperCyrOrLat(next);
+
+    if (ch === 'Ў') { out += "O'"; continue; }
+    if (ch === 'ў') { out += "o'"; continue; }
+    if (ch === 'Ғ') { out += "G'"; continue; }
+    if (ch === 'ғ') { out += "g'"; continue; }
+    if (ch === 'Ъ' || ch === 'ъ') { out += "'"; continue; }
+    if (ch === 'Ь' || ch === 'ь') { continue; }
+
+    if (ch === 'Ш') { out += allCapsNext ? 'SH' : 'Sh'; continue; }
+    if (ch === 'ш') { out += 'sh'; continue; }
+    if (ch === 'Ч') { out += allCapsNext ? 'CH' : 'Ch'; continue; }
+    if (ch === 'ч') { out += 'ch'; continue; }
+    if (ch === 'Щ') { out += allCapsNext ? 'SH' : 'Sh'; continue; }
+    if (ch === 'щ') { out += 'sh'; continue; }
+    if (ch === 'Ё') { out += allCapsNext ? 'YO' : 'Yo'; continue; }
+    if (ch === 'ё') { out += 'yo'; continue; }
+    if (ch === 'Ю') { out += allCapsNext ? 'YU' : 'Yu'; continue; }
+    if (ch === 'ю') { out += 'yu'; continue; }
+    if (ch === 'Я') { out += allCapsNext ? 'YA' : 'Ya'; continue; }
+    if (ch === 'я') { out += 'ya'; continue; }
+
+    if (ch === 'Е' || ch === 'е') {
+      const useYe =
+        isWordBoundaryBefore(prev) ||
+        ALL_VOWELS_FOR_CONTEXT.has(prevLower) ||
+        prevLower === 'ъ' ||
+        prevLower === 'ь' ||
+        prev === "'";
+      if (ch === 'Е') {
+        out += useYe ? (allCapsNext ? 'YE' : 'Ye') : 'E';
+      } else {
+        out += useYe ? 'ye' : 'e';
+      }
+      continue;
+    }
+
+    if (ch === 'Ц' || ch === 'ц') {
+      const afterVowel = ALL_VOWELS_FOR_CONTEXT.has(prevLower) && !CYRILLIC_VOWELS.has('ц');
+      if (ch === 'Ц') {
+        out += afterVowel ? (allCapsNext ? 'TS' : 'Ts') : 'S';
+      } else {
+        out += afterVowel ? 'ts' : 's';
+      }
+      continue;
+    }
+
+    out += singleMap[ch] ?? ch;
+  }
+
+  return out;
+}
+
+/**
+ * Detects Excel/Word summary/footer rows such as "Jami o'quvchilar", "Jami", "Itogo", "Vsego"
+ */
+export const SUMMARY_ROW_REGEX = /^(?:jami(?:\s+o['`’ʻ]?quvchilar)?|o['`’ʻ]?quvchilar\s+soni|hammasi|barchasi|itogo|vsego|sinf\s+bo['`’ʻ]?yicha|жами(?:\s+ўқувчилар)?|итого|всего)$/i;
+
+/**
+ * Normalizes Uzbek and Cyrillic names into clean Latin Title Case
  * e.g. "ABDURASULOV FAYZULLOH ABDURAHIM O'G'LI" -> "Abdurasulov Fayzulloh Abdurahim o'g'li"
- * e.g. "GʻAYRATOV SARDOR FARHOD OʻGʻLI" -> "G'ayratov Sardor Farhod o'g'li"
+ * e.g. "ЎКТАМОВА БАХТИЁРХОН ХАТАМОВНА" -> "O'ktamova Baxtiyorxon Xatamovna"
  */
 export function formatUzbekName(name: string): string {
   if (!name) return '';
-  const clean = normalizeUzbekApostrophes(name);
+  const clean = transliterateCyrillicToLatin(normalizeUzbekApostrophes(name));
+  if (SUMMARY_ROW_REGEX.test(clean.trim())) return '';
   const words = clean.trim().split(/\s+/);
   return words
     .map((word, idx) => {
       const lower = word.toLowerCase();
-      // Handle Uzbek patronymics: o'g'li, qizi, o‘g‘li, ogli, ugli, ўғли, қизи, угли, кизи
-      if ((lower === "o'g'li" || lower === "ogli" || lower === "ugli" || lower === "ўғли" || lower === "угли") && idx > 1) {
+      // Handle Uzbek patronymics: o'g'li, qizi, ogli, ugli
+      if ((lower === "o'g'li" || lower === "ogli" || lower === "ugli") && idx > 1) {
         return "o'g'li";
       }
-      if ((lower === "qizi" || lower === "kizi" || lower === "қизи" || lower === "кизи") && idx > 1) {
+      if ((lower === "qizi" || lower === "kizi") && idx > 1) {
         return "qizi";
       }
-      // Preserve apostrophes inside names e.g. G'ayrat, Ulug'bek, Ma'ruf, Qo'chqor
-      // When capitalizing words with G' or O': e.g. "g'ayrat" -> "G'ayrat", "o'rol" -> "O'rol"
+      // Preserve apostrophes inside names e.g. G'ayrat, O'rmonjon, Ra'no
       if (/^[go]'/i.test(word)) {
         return word.charAt(0).toUpperCase() + "'" + word.slice(2).toLowerCase();
       }
@@ -249,10 +371,13 @@ export function extractPassportOrId(text: string): { passportOrId: string; remai
 export function cleanFullName(rawName: string): string {
   if (!rawName) return '';
 
-  let str = normalizeUzbekApostrophes(rawName.trim());
+  let str = transliterateCyrillicToLatin(normalizeUzbekApostrophes(rawName.trim()));
 
   // 1. Remove leading row indices: "1.", "2)", "3 - ", "1:"
   str = str.replace(/^\s*\d+[\.\)\-\:\s]+/, '');
+
+  // Reject summary/total rows immediately (e.g. "Jami o'quvchilar", "Jami", "Itogo")
+  if (SUMMARY_ROW_REGEX.test(str.trim())) return '';
 
   // 2. Remove phone numbers (+998 or 9 digits)
   str = str.replace(/(?:\+?998[\s\-]?)?(?:\(?\d{2}\)?[\s\-]?)?\d{3}[\s\-]?\d{2}[\s\-]?\d{2}/g, ' ');
@@ -272,7 +397,7 @@ export function cleanFullName(rawName: string): string {
   str = str.replace(/\b(?:viloyat[ia]|tuman[ia]|shahri|qishlog['`’]i|mahallas[ia]|mfy|qfy|ko['`’]chasi|xonadon|kvartira)\b/gi, ' ');
 
   // 6. Remove gender tokens
-  str = str.replace(/\b(erkak|ayol|o'g'il bola|qiz bola|o'g'il|qiz|jinsi|еркак|аёл)\b/gi, ' ');
+  str = str.replace(/\b(erkak|ayol|o'g'il bola|qiz bola|o'g'il|qiz|jinsi|yerkak)\b/gi, ' ');
 
   // 7. Remove school / class indicators
   str = str.replace(/\b\d{1,2}\s*[-_]?\s*[A-Za-z\u0400-\u04FF]\s*(?:sinf|sinfi)?\b/gi, ' ');
@@ -287,8 +412,8 @@ export function cleanFullName(rawName: string): string {
   // Split into words and only keep valid name words
   const rawWords = str
     .split(/\s+/)
-    .map(w => w.replace(/^[^a-zA-Z\u0400-\u04FF'-]+|[^a-zA-Z\u0400-\u04FF'-]+$/g, ''))
-    .filter(w => w.length > 0 && /^[a-zA-Z\u0400-\u04FF'-]+$/.test(w));
+    .map(w => w.replace(/^[^a-zA-Z'-]+|[^a-zA-Z'-]+$/g, ''))
+    .filter(w => w.length > 0 && /^[a-zA-Z'-]+$/.test(w));
 
   if (rawWords.length < 2) return '';
 
@@ -330,8 +455,12 @@ export function parseSingleStudentLine(line: string): ParsedStudentPreview | nul
   const trimmed = line.trim();
   if (!trimmed || trimmed.length < 3) return null;
 
-  // Skip table header lines
-  if (/^(№|t\/r|tartib|f\.i\.sh|fio|familiya|ism|sharif|o'quvchi|sinf|pasport|metrika|hujjat|tug'ilgan|sana|jinsi|manzil|telefon)/i.test(trimmed)) {
+  // Skip table header and summary lines (Latin or Cyrillic)
+  const trimmedLatin = transliterateCyrillicToLatin(trimmed);
+  if (/^(№|t\/r|tartib|f\.i\.sh|fio|familiya|ism|sharif|o'quvchi|sinf|pasport|metrika|hujjat|tug'ilgan|sana|jinsi|manzil|telefon)/i.test(trimmedLatin)) {
+    return null;
+  }
+  if (SUMMARY_ROW_REGEX.test(trimmedLatin)) {
     return null;
   }
 

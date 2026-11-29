@@ -342,22 +342,22 @@ export const ClassCertificateAuditSection: React.FC<ClassCertificateAuditSection
   return (
     <div className="space-y-4">
       {/* Top Info + Scanner Control Card */}
-      <div className="p-4 rounded-2xl bg-gradient-to-br from-indigo-50/90 via-blue-50/70 to-white border border-indigo-200 space-y-3">
+      <div className="p-4 rounded-2xl bg-gradient-to-br from-indigo-50/90 via-blue-50/70 to-white dark:from-indigo-950/60 dark:via-slate-900/90 dark:to-slate-900 border border-indigo-200 dark:border-indigo-700/60 space-y-3">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div>
-            <h4 className="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-              <FileSearch className="w-4 h-4 text-indigo-600 flex-shrink-0" />
+            <h4 className="text-sm font-extrabold text-slate-900 dark:text-white flex items-center gap-2">
+              <FileSearch className="w-4 h-4 text-indigo-600 dark:text-indigo-400 flex-shrink-0" />
               <span>Rasmiy Sertifikat Sanalari (QR ostidagi aniq sana) va Isbot</span>
             </h4>
-            <p className="text-[11px] text-slate-600 mt-0.5 leading-relaxed">
+            <p className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5 leading-relaxed">
               Har bir sertifikat havolasiga avtomatik kirib, QR kod ostida yozilgan <strong>rasmiy olingan sanani</strong> aniqlaydi va xotiraga saqlaydi (keyingi safar 0 soniyada ochiladi).
             </p>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
             <span className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border ${
               unverifiedList.length === 0
-                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                : 'bg-amber-50 text-amber-900 border-amber-300'
+                ? 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-700/60'
+                : 'bg-amber-50 dark:bg-amber-950/70 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-700/60'
             }`}>
               {verifiedCount} / {certifiedStudents.length} tekshirilgan
             </span>
@@ -389,7 +389,7 @@ export const ClassCertificateAuditSection: React.FC<ClassCertificateAuditSection
               type="button"
               disabled={isScanning}
               onClick={() => runOfficialScan(certifiedStudents, true)}
-              className="px-3 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
+              className="px-3 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50"
               title="Barcha sertifikatlarni qaytadan skanerlash"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${isScanning ? 'animate-spin' : ''}`} />
@@ -399,16 +399,16 @@ export const ClassCertificateAuditSection: React.FC<ClassCertificateAuditSection
         </div>
 
         {isScanning && (
-          <div className="p-3 rounded-xl bg-white border border-indigo-200 space-y-1.5">
-            <div className="flex items-center justify-between text-xs font-bold text-indigo-950">
+          <div className="p-3 rounded-xl bg-white dark:bg-slate-900 border border-indigo-200 dark:border-indigo-700/60 space-y-1.5">
+            <div className="flex items-center justify-between text-xs font-bold text-indigo-950 dark:text-indigo-200">
               <span>
                 Sertifikat havolalari tekshirilmoqda{scanProgress.currentName ? `: ${scanProgress.currentName}` : '...'}
               </span>
               <span className="font-mono">{scanProgress.done} / {scanProgress.total}</span>
             </div>
-            <div className="w-full h-1.5 bg-indigo-100 rounded-full overflow-hidden">
+            <div className="w-full h-1.5 bg-indigo-100 dark:bg-indigo-950 rounded-full overflow-hidden">
               <div
-                className="h-full bg-indigo-600 transition-all duration-300"
+                className="h-full bg-indigo-600 dark:bg-indigo-400 transition-all duration-300"
                 style={{ width: `${scanProgress.total > 0 ? Math.round((scanProgress.done / scanProgress.total) * 100) : 0}%` }}
               />
             </div>
@@ -416,24 +416,24 @@ export const ClassCertificateAuditSection: React.FC<ClassCertificateAuditSection
         )}
 
         {scanNotice && (
-          <div className="p-2.5 rounded-xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-emerald-900">
+          <div className="p-2.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-700/60 text-xs font-semibold text-emerald-900 dark:text-emerald-200">
             {scanNotice}
           </div>
         )}
       </div>
 
       {/* Date Range Picker & Quick Presets */}
-      <div className="p-4 rounded-2xl bg-white border border-slate-200 space-y-3">
+      <div className="p-4 rounded-2xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 space-y-3">
         <div className="flex items-center justify-between flex-wrap gap-2">
-          <span className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
-            <Calendar className="w-4 h-4 text-blue-600" />
+          <span className="text-xs font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+            <Calendar className="w-4 h-4 text-blue-600 dark:text-sky-400" />
             <span>Tekshiriladigan sana oralig'i:</span>
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
             <button
               type="button"
               onClick={() => { setFromDate(todayIso); setToDate(todayIso); }}
-              className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+              className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
             >
               Bugun
             </button>
@@ -445,28 +445,28 @@ export const ClassCertificateAuditSection: React.FC<ClassCertificateAuditSection
                 setFromDate(d.toISOString().split('T')[0]);
                 setToDate(todayIso);
               }}
-              className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+              className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
             >
               Oxirgi 7 kun
             </button>
             <button
               type="button"
               onClick={() => { setFromDate(monthStartIso); setToDate(todayIso); }}
-              className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+              className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
             >
               Shu oy
             </button>
             <button
               type="button"
               onClick={() => { setFromDate(`${currentYear}-01-01`); setToDate(`${currentYear}-12-31`); }}
-              className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 cursor-pointer"
+              className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-blue-50 dark:bg-sky-950/70 hover:bg-blue-100 dark:hover:bg-sky-900/70 text-blue-800 dark:text-sky-300 border border-blue-200 dark:border-sky-700/60 cursor-pointer"
             >
               {currentYear}-yil
             </button>
             <button
               type="button"
               onClick={() => { setFromDate(`${currentYear - 1}-01-01`); setToDate(`${currentYear - 1}-12-31`); }}
-              className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+              className="px-2 py-1 rounded-lg text-[11px] font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 cursor-pointer"
             >
               {currentYear - 1}-yil
             </button>
@@ -475,25 +475,25 @@ export const ClassCertificateAuditSection: React.FC<ClassCertificateAuditSection
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
-            <label className="text-[11px] font-semibold text-slate-600 block mb-1">Boshlanish sanasi (Dan):</label>
+            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Boshlanish sanasi (Dan):</label>
             <input
               type="date"
               value={fromDate}
               onChange={(e) => setFromDate(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-blue-600"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-blue-600"
             />
           </div>
           <div>
-            <label className="text-[11px] font-semibold text-slate-600 block mb-1">Tugash sanasi (Gacha):</label>
+            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">Tugash sanasi (Gacha):</label>
             <input
               type="date"
               value={toDate}
               onChange={(e) => setToDate(e.target.value)}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-blue-600"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-blue-600"
             />
           </div>
           <div>
-            <label className="text-[11px] font-semibold text-slate-600 block mb-1">
+            <label className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 block mb-1">
               Ustoz oldindan bergan avans (so'm):
             </label>
             <input
@@ -502,7 +502,7 @@ export const ClassCertificateAuditSection: React.FC<ClassCertificateAuditSection
               step={unitPrice}
               value={advanceInput}
               onChange={(e) => setAdvanceInput(Math.max(0, Number(e.target.value)))}
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono font-bold text-slate-900 focus:outline-none focus:bg-white focus:border-blue-600"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-mono font-bold text-slate-900 dark:text-white focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-blue-600"
             />
           </div>
         </div>
@@ -510,32 +510,32 @@ export const ClassCertificateAuditSection: React.FC<ClassCertificateAuditSection
 
       {/* Audit Summary Matrix & Financial Reconciliation */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-        <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200">
-          <span className="text-[11px] text-emerald-800 font-semibold block">Shu davrda olganlar</span>
-          <span className="text-xl font-black text-emerald-950">{categorized.inRange.length} ta</span>
-          <span className="text-[10px] text-emerald-700 block font-mono">
+        <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-700/60">
+          <span className="text-[11px] text-emerald-800 dark:text-emerald-300 font-semibold block">Shu davrda olganlar</span>
+          <span className="text-xl font-black text-emerald-950 dark:text-emerald-100">{categorized.inRange.length} ta</span>
+          <span className="text-[10px] text-emerald-700 dark:text-emerald-400 block font-mono">
             {inRangeCost.toLocaleString('uz-UZ')} so'm ({unitPrice.toLocaleString()}x)
           </span>
         </div>
 
-        <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-          <span className="text-[11px] text-slate-600 font-semibold block">Oldin olgan (mas. {currentYear - 1})</span>
-          <span className="text-xl font-black text-slate-800">{categorized.earlier.length} ta</span>
-          <span className="text-[10px] text-slate-500 block">{formatDisplayDate(fromDate)} dan oldin</span>
+        <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+          <span className="text-[11px] text-slate-600 dark:text-slate-300 font-semibold block">Oldin olgan (mas. {currentYear - 1})</span>
+          <span className="text-xl font-black text-slate-800 dark:text-white">{categorized.earlier.length} ta</span>
+          <span className="text-[10px] text-slate-500 dark:text-slate-400 block">{formatDisplayDate(fromDate)} dan oldin</span>
         </div>
 
-        <div className="p-3 rounded-xl bg-amber-50 border border-amber-200">
-          <span className="text-[11px] text-amber-800 font-semibold block">Tekshirilmagan</span>
-          <span className="text-xl font-black text-amber-950">{categorized.unverified.length} ta</span>
-          <span className="text-[10px] text-amber-700 block">Yuqoridagi tugma bilan tekshiring</span>
+        <div className="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-700/60">
+          <span className="text-[11px] text-amber-800 dark:text-amber-300 font-semibold block">Tekshirilmagan</span>
+          <span className="text-xl font-black text-amber-950 dark:text-amber-100">{categorized.unverified.length} ta</span>
+          <span className="text-[10px] text-amber-700 dark:text-amber-400 block">Yuqoridagi tugma bilan tekshiring</span>
         </div>
 
         <div className={`p-3 rounded-xl border ${
           balanceDelta > 0
-            ? 'bg-rose-50 border-rose-300 text-rose-950'
+            ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-700/60 text-rose-950 dark:text-rose-100'
             : balanceDelta < 0
-            ? 'bg-blue-50 border-blue-200 text-blue-950'
-            : 'bg-emerald-50 border-emerald-300 text-emerald-950'
+            ? 'bg-blue-50 dark:bg-sky-950/60 border-blue-200 dark:border-sky-700/60 text-blue-950 dark:text-sky-100'
+            : 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700/60 text-emerald-950 dark:text-emerald-100'
         }`}>
           <span className="text-[11px] font-bold block opacity-80">
             {balanceDelta > 0 ? "Ustoz qo'shimcha berishi kerak:" : balanceDelta < 0 ? "Ortiqcha avans:" : "Farq / Qoldiq:"}
@@ -556,7 +556,7 @@ export const ClassCertificateAuditSection: React.FC<ClassCertificateAuditSection
       </div>
 
       {/* Export Proof Actions */}
-      <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 border border-slate-200">
+      <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -583,51 +583,51 @@ export const ClassCertificateAuditSection: React.FC<ClassCertificateAuditSection
           <button
             type="button"
             onClick={() => onOpenPaymentModal(classGroup)}
-            className="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
+            className="px-3 py-2 rounded-xl bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 text-xs font-bold flex items-center gap-1.5 cursor-pointer transition-colors"
           >
-            <CreditCard className="w-3.5 h-3.5 text-emerald-700" />
+            <CreditCard className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
             <span>To'lov oynasini ochish</span>
           </button>
         )}
       </div>
 
       {/* In-Range Students Table */}
-      <div className="border border-slate-200 rounded-2xl overflow-hidden bg-white">
-        <div className="px-4 py-2.5 bg-emerald-50/70 border-b border-emerald-200 flex items-center justify-between">
-          <span className="text-xs font-extrabold text-emerald-950 flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+      <div className="border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden bg-white dark:bg-slate-900">
+        <div className="px-4 py-2.5 bg-emerald-50/70 dark:bg-emerald-950/50 border-b border-emerald-200 dark:border-emerald-700/60 flex items-center justify-between">
+          <span className="text-xs font-extrabold text-emerald-950 dark:text-emerald-200 flex items-center gap-1.5">
+            <CheckCircle2 className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
             <span>
               Tanlangan muddatda ({formatDisplayDate(fromDate)} — {formatDisplayDate(toDate)}) sertifikat olganlar ({categorized.inRange.length} ta)
             </span>
           </span>
         </div>
         {categorized.inRange.length === 0 ? (
-          <div className="p-6 text-center text-xs text-slate-500">
+          <div className="p-6 text-center text-xs text-slate-500 dark:text-slate-400">
             {verifiedCount === 0
               ? "Hali sertifikat sanalari tekshirilmagan. Yuqoridagi «Tekshirilmaganlarni aniqlash» tugmasini bosing."
               : "Tanlangan sana oralig'iga mos sertifikat topilmadi."}
           </div>
         ) : (
-          <div className="max-h-56 overflow-y-auto divide-y divide-slate-100">
+          <div className="max-h-56 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
             {categorized.inRange.map((item, idx) => (
-              <div key={item.student.id} className="px-4 py-2 flex items-center justify-between gap-2 text-xs hover:bg-slate-50">
+              <div key={item.student.id} className="px-4 py-2 flex items-center justify-between gap-2 text-xs hover:bg-slate-50 dark:hover:bg-slate-800/70">
                 <div className="min-w-0">
-                  <span className="font-bold text-slate-900 block truncate">
+                  <span className="font-bold text-slate-900 dark:text-white block truncate">
                     {idx + 1}. {item.student.fullName}
                   </span>
-                  <span className="text-[10px] text-slate-500 font-mono">
+                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
                     Manba: {item.source || 'official-page'}
                   </span>
                 </div>
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  <span className="px-2 py-0.5 rounded-lg bg-emerald-100 text-emerald-900 font-mono font-bold text-[11px] border border-emerald-200">
+                  <span className="px-2 py-0.5 rounded-lg bg-emerald-100 dark:bg-emerald-950/70 text-emerald-900 dark:text-emerald-300 font-mono font-bold text-[11px] border border-emerald-200 dark:border-emerald-700/60">
                     📅 {formatDisplayDate(item.date)}
                   </span>
                   <a
                     href={item.link}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-1.5 rounded-lg border border-slate-200 text-blue-600 hover:bg-blue-50"
+                    className="p-1.5 rounded-lg border border-slate-200 dark:border-slate-700 text-blue-600 dark:text-sky-400 hover:bg-blue-50 dark:hover:bg-sky-950/60"
                     title="Sertifikat sahifasini ochib tekshirish"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -641,21 +641,21 @@ export const ClassCertificateAuditSection: React.FC<ClassCertificateAuditSection
 
       {/* Earlier Period List (e.g., 2025) */}
       {categorized.earlier.length > 0 && (
-        <details className="border border-slate-200 rounded-2xl overflow-hidden bg-white">
-          <summary className="px-4 py-2.5 bg-slate-50 text-xs font-bold text-slate-700 cursor-pointer select-none flex items-center justify-between">
+        <details className="border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden bg-white dark:bg-slate-900">
+          <summary className="px-4 py-2.5 bg-slate-50 dark:bg-slate-800/70 text-xs font-bold text-slate-700 dark:text-slate-200 cursor-pointer select-none flex items-center justify-between">
             <span>📁 Oldingi davrda ({formatDisplayDate(fromDate)} dan oldin) olganlar — {categorized.earlier.length} nafar (hisobga kirmaydi)</span>
           </summary>
-          <div className="max-h-40 overflow-y-auto divide-y divide-slate-100">
+          <div className="max-h-40 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800">
             {categorized.earlier.map((item, idx) => (
               <div key={item.student.id} className="px-4 py-2 flex items-center justify-between gap-2 text-xs">
-                <span className="text-slate-700 truncate">
+                <span className="text-slate-700 dark:text-slate-200 truncate">
                   {idx + 1}. {item.student.fullName}
                 </span>
                 <div className="flex items-center gap-2 flex-shrink-0">
-                  <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 font-mono text-[11px]">
+                  <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-mono text-[11px]">
                     {formatDisplayDate(item.date)}
                   </span>
-                  <a href={item.link} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline text-[11px]">
+                  <a href={item.link} target="_blank" rel="noopener noreferrer" className="text-blue-600 dark:text-sky-400 hover:underline text-[11px]">
                     Havola
                   </a>
                 </div>
@@ -667,22 +667,22 @@ export const ClassCertificateAuditSection: React.FC<ClassCertificateAuditSection
 
       {/* Unverified / Failed List */}
       {categorized.unverified.length > 0 && (
-        <details open className="border border-amber-200 rounded-2xl overflow-hidden bg-white">
-          <summary className="px-4 py-2.5 bg-amber-50 text-xs font-bold text-amber-900 cursor-pointer select-none flex items-center gap-1.5">
-            <AlertTriangle className="w-4 h-4 text-amber-600" />
+        <details open className="border border-amber-200 dark:border-amber-700/60 rounded-2xl overflow-hidden bg-white dark:bg-slate-900">
+          <summary className="px-4 py-2.5 bg-amber-50 dark:bg-amber-950/60 text-xs font-bold text-amber-900 dark:text-amber-200 cursor-pointer select-none flex items-center gap-1.5">
+            <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400" />
             <span>Hali rasmiy sanasi aniqlanmagan sertifikatlar ({categorized.unverified.length} ta)</span>
           </summary>
-          <div className="max-h-44 overflow-y-auto divide-y divide-amber-100">
+          <div className="max-h-44 overflow-y-auto divide-y divide-amber-100 dark:divide-amber-900/50">
             {categorized.unverified.map((item, idx) => (
               <div key={item.student.id} className="px-4 py-2 flex items-center justify-between gap-2 text-xs">
                 <div className="min-w-0">
-                  <span className="font-semibold text-slate-800 block truncate">
+                  <span className="font-semibold text-slate-800 dark:text-slate-200 block truncate">
                     {idx + 1}. {item.student.fullName}
                   </span>
                   {item.error ? (
-                    <span className="text-[10px] text-rose-600 block truncate">{item.error}</span>
+                    <span className="text-[10px] text-rose-600 dark:text-rose-400 block truncate">{item.error}</span>
                   ) : item.savedAt ? (
-                    <span className="text-[10px] text-slate-400 flex items-center gap-1">
+                    <span className="text-[10px] text-slate-400 dark:text-slate-500 flex items-center gap-1">
                       <Clock className="w-2.5 h-2.5" /> Bazaga kiritilgan: {formatDisplayDate(item.savedAt)} (rasmiy QR sanasi emas)
                     </span>
                   ) : null}
@@ -691,7 +691,7 @@ export const ClassCertificateAuditSection: React.FC<ClassCertificateAuditSection
                   href={item.link}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-blue-700 text-[11px] font-semibold flex items-center gap-1 flex-shrink-0"
+                  className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-blue-700 dark:text-sky-300 text-[11px] font-semibold flex items-center gap-1 flex-shrink-0"
                 >
                   <span>Ochish</span>
                   <ExternalLink className="w-3 h-3" />

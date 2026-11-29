@@ -1030,10 +1030,10 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
   const pendingCount = items.filter(i => i.status === 'pending' || i.courseraStatus === 'pending').length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/70 backdrop-blur-xs animate-fade-in overflow-y-auto">
-      <div className="relative w-full max-w-5xl bg-white rounded-2xl shadow-2xl overflow-hidden my-4 border border-slate-300 flex flex-col max-h-[92vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-slate-950/70 dark:bg-slate-950/85 backdrop-blur-xs animate-fade-in overflow-y-auto">
+      <div className="relative w-full max-w-5xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden my-4 border border-slate-300 dark:border-slate-700 flex flex-col max-h-[92vh]">
         {/* Header */}
-        <div className="px-6 py-4.5 bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white flex items-center justify-between flex-shrink-0">
+        <div className="px-6 py-4.5 bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white flex items-center justify-between flex-shrink-0 border-b border-blue-950/40 dark:border-slate-800">
           <div className="flex items-center gap-3">
             <div className="w-11 h-11 rounded-xl bg-blue-500/20 border border-blue-400/40 flex items-center justify-center text-white font-black text-lg">
               {classGroup.name}
@@ -1066,10 +1066,10 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
         </div>
 
         {/* Global Settings & Email Control */}
-        <div className="px-6 py-3.5 bg-slate-50 border-b border-slate-200 flex-shrink-0">
+        <div className="px-6 py-3.5 bg-slate-50 dark:bg-slate-950/70 border-b border-slate-200 dark:border-slate-800 flex-shrink-0">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
             <div>
-              <label className="text-[11px] font-bold text-slate-700 block mb-1">
+              <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
                 Asosiy Qabul Qiluvchi Gmail:
               </label>
               <div className="flex items-center gap-2">
@@ -1080,44 +1080,44 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
                     setGlobalEmail(e.target.value);
                     localStorage.setItem('aileaders_global_email', e.target.value);
                   }}
-                  className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-mono focus:border-blue-600 focus:outline-none"
+                  className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white font-mono focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none placeholder:text-slate-400 dark:placeholder:text-slate-500"
                   placeholder="akramxonsaidov02@gmail.com"
                 />
               </div>
               <div className="flex items-center gap-1.5 mt-1">
                 <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                <span className="text-[10.5px] text-emerald-700 font-bold">
+                <span className="text-[10.5px] text-emerald-700 dark:text-emerald-400 font-bold">
                   Gmail IMAP avto-ulangan (Xatlar o'zi o'qiladi)
                 </span>
               </div>
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-slate-700 block mb-1">
+              <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
                 Yagona Parol:
               </label>
               <input
                 type="text"
                 value={globalPassword}
                 onChange={e => setGlobalPassword(e.target.value)}
-                className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-mono focus:border-blue-600 focus:outline-none"
+                className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white font-mono focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none"
               />
-              <span className="text-[10px] text-slate-500 mt-0.5 block">
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 block">
                 Har bir o'quvchi hisobiga bir xil o'rnatiladi
               </span>
             </div>
 
             <div>
-              <label className="text-[11px] font-bold text-slate-700 block mb-1">
+              <label className="text-[11px] font-bold text-slate-700 dark:text-slate-300 block mb-1">
                 Telefon raqam:
               </label>
               <input
                 type="text"
                 value={phone}
                 onChange={e => setPhone(e.target.value)}
-                className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg text-slate-900 font-mono focus:border-blue-600 focus:outline-none"
+                className="w-full px-3 py-1.5 text-xs bg-white dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white font-mono focus:border-blue-600 dark:focus:border-blue-500 focus:outline-none"
               />
-              <span className="text-[10px] text-slate-500 mt-0.5 block">
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 block">
                 Shakllarga kiritiladigan raqam
               </span>
             </div>
@@ -1125,35 +1125,35 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
         </div>
 
         {/* Status Notice for Aileaders & Quick Bypass */}
-        <div className="px-6 py-2.5 bg-gradient-to-r from-amber-50 to-orange-50 border-b border-amber-200 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div className="px-6 py-2.5 bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/50 dark:to-orange-950/40 border-b border-amber-200 dark:border-amber-800/60 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2">
             <span className="relative flex h-2.5 w-2.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-rose-500"></span>
             </span>
-            <span className="font-bold text-amber-950 text-[11px]">
-              Eslatma: <code className="bg-amber-100 text-amber-900 px-1 py-0.5 rounded font-mono text-[10.5px]">aileaders.uz</code> serveri hozirda javob bermayapti (timeout). Tizim to'g'ridan-to'g'ri Coursera orqali testlarni yechishga sozlangan.
+            <span className="font-bold text-amber-950 dark:text-amber-200 text-[11px]">
+              Eslatma: <code className="bg-amber-100 dark:bg-amber-900/60 text-amber-900 dark:text-amber-200 px-1 py-0.5 rounded font-mono text-[10.5px]">aileaders.uz</code> serveri hozirda javob bermayapti (timeout). Tizim to'g'ridan-to'g'ri Coursera orqali testlarni yechishga sozlangan.
             </span>
           </div>
 
-          <label className="flex items-center gap-2 cursor-pointer bg-white px-3 py-1 rounded-lg border border-amber-300 shadow-2xs hover:border-amber-400 transition-colors">
+          <label className="flex items-center gap-2 cursor-pointer bg-white dark:bg-slate-900 px-3 py-1 rounded-lg border border-amber-300 dark:border-amber-700/70 shadow-2xs hover:border-amber-400 dark:hover:border-amber-600 transition-colors">
             <input
               type="checkbox"
               checked={skipAileaders}
               onChange={e => setSkipAileaders(e.target.checked)}
-              className="w-4 h-4 text-blue-600 rounded border-slate-300 focus:ring-blue-500 cursor-pointer"
+              className="w-4 h-4 text-blue-600 rounded border-slate-300 dark:border-slate-600 dark:bg-slate-800 focus:ring-blue-500 cursor-pointer"
             />
-            <span className="font-bold text-slate-800 text-[11.5px]">
+            <span className="font-bold text-slate-800 dark:text-slate-100 text-[11.5px]">
               ⚡️ Aileaders'ni o'tkazib yuborish (To'g'ridan-to'g'ri Coursera & Sertifikat)
             </span>
-            <span className="text-[9.5px] bg-emerald-100 text-emerald-800 font-black px-1.5 py-0.5 rounded uppercase">
+            <span className="text-[9.5px] bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 font-black px-1.5 py-0.5 rounded uppercase">
               Tavsiya
             </span>
           </label>
         </div>
 
         {/* Action Controls & Stats */}
-        <div className="px-6 py-3 bg-white border-b border-slate-200 flex flex-wrap items-center justify-between gap-3 flex-shrink-0">
+        <div className="px-6 py-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 flex-shrink-0">
           <div className="flex items-center gap-2">
             {!isRunning && !isCourseraRunning && !isQuizRunning && !isAutopilotRunning ? (
               <>
@@ -1200,7 +1200,7 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
                 <button
                   type="button"
                   onClick={() => setShowBookmarkletModal(true)}
-                  className="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer border border-slate-300 transition-colors"
+                  className="px-3 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer border border-slate-300 dark:border-slate-700 transition-colors"
                   title="Brauzer paneli uchun tezkor Coursera Turbo Bookmarklet skripti"
                 >
                   <Bookmark className="w-4 h-4 text-amber-500 fill-amber-500" />
@@ -1209,14 +1209,14 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
               </>
             ) : isAutopilotRunning ? (
               <div className="flex items-center gap-2">
-                <span className="text-xs font-extrabold text-amber-900 animate-pulse flex items-center gap-1.5 bg-amber-50 px-3.5 py-2 rounded-xl border border-amber-300 shadow-xs">
-                  <RefreshCw className="w-4 h-4 animate-spin text-amber-600" />
+                <span className="text-xs font-extrabold text-amber-900 dark:text-amber-200 animate-pulse flex items-center gap-1.5 bg-amber-50 dark:bg-amber-950/70 px-3.5 py-2 rounded-xl border border-amber-300 dark:border-amber-700/70 shadow-xs">
+                  <RefreshCw className="w-4 h-4 animate-spin text-amber-600 dark:text-amber-400" />
                   <span>🚀 Avtopilot Ishlamoqda: {currentQuizIndex + 1}/{items.length} (Testlar & Sertifikat)...</span>
                 </span>
                 <button
                   type="button"
                   onClick={handleStopAutopilotBatch}
-                  className="px-3 py-2 bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-xs rounded-xl cursor-pointer"
+                  className="px-3 py-2 bg-rose-100 dark:bg-rose-950/70 hover:bg-rose-200 dark:hover:bg-rose-900/70 text-rose-800 dark:text-rose-200 font-bold text-xs rounded-xl cursor-pointer border border-transparent dark:border-rose-800/60"
                 >
                   To'xtatish
                 </button>
@@ -1246,7 +1246,7 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
                 <button
                   type="button"
                   onClick={handleStopBatch}
-                  className="px-3.5 py-2 bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer"
+                  className="px-3.5 py-2 bg-rose-100 dark:bg-rose-950/70 hover:bg-rose-200 dark:hover:bg-rose-900/70 text-rose-800 dark:text-rose-200 font-bold text-xs rounded-xl flex items-center gap-1.5 cursor-pointer border border-transparent dark:border-rose-800/60"
                 >
                   <X className="w-4 h-4" />
                   <span>Bekor qilish</span>
@@ -1254,28 +1254,28 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
               </div>
             ) : isCourseraRunning ? (
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-indigo-700 animate-pulse flex items-center gap-1.5 bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-200">
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-indigo-600" />
+                <span className="text-xs font-bold text-indigo-700 dark:text-indigo-300 animate-pulse flex items-center gap-1.5 bg-indigo-50 dark:bg-indigo-950/70 px-3 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-700/60">
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-indigo-600 dark:text-indigo-400" />
                   <span>Coursera robot: {currentCourseraIndex + 1}/{items.length}...</span>
                 </span>
                 <button
                   type="button"
                   onClick={handleStopCourseraBatch}
-                  className="px-3 py-1.5 bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-xs rounded-lg cursor-pointer"
+                  className="px-3 py-1.5 bg-rose-100 dark:bg-rose-950/70 hover:bg-rose-200 dark:hover:bg-rose-900/70 text-rose-800 dark:text-rose-200 font-bold text-xs rounded-lg cursor-pointer border border-transparent dark:border-rose-800/60"
                 >
                   To'xtatish
                 </button>
               </div>
             ) : (
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-emerald-800 animate-pulse flex items-center gap-1.5 bg-emerald-50 px-3 py-1.5 rounded-lg border border-emerald-300">
-                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+                <span className="text-xs font-bold text-emerald-800 dark:text-emerald-300 animate-pulse flex items-center gap-1.5 bg-emerald-50 dark:bg-emerald-950/70 px-3 py-1.5 rounded-lg border border-emerald-300 dark:border-emerald-700/60">
+                  <RefreshCw className="w-3.5 h-3.5 animate-spin text-emerald-600 dark:text-emerald-400" />
                   <span>Testlar yechilmoqda: {currentQuizIndex + 1}/{items.length}...</span>
                 </span>
                 <button
                   type="button"
                   onClick={handleStopQuizBatch}
-                  className="px-3 py-1.5 bg-rose-100 hover:bg-rose-200 text-rose-800 font-bold text-xs rounded-lg cursor-pointer"
+                  className="px-3 py-1.5 bg-rose-100 dark:bg-rose-950/70 hover:bg-rose-200 dark:hover:bg-rose-900/70 text-rose-800 dark:text-rose-200 font-bold text-xs rounded-lg cursor-pointer border border-transparent dark:border-rose-800/60"
                 >
                   To'xtatish
                 </button>
@@ -1300,7 +1300,7 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
               className={`px-4 py-2 rounded-xl text-xs font-bold border transition-colors flex items-center gap-1.5 cursor-pointer ${
                 activeTab === 'activate'
                   ? 'bg-amber-500 text-slate-950 border-amber-600'
-                  : 'bg-white hover:bg-slate-50 text-slate-700 border-slate-300'
+                  : 'bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-700'
               }`}
             >
               <Mail className="w-4 h-4" />
@@ -1311,35 +1311,35 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
           {/* Quick Counters */}
           <div className="flex items-center gap-2.5 text-xs">
             {certifiedCount > 0 && (
-              <span className="px-2.5 py-1 rounded-lg bg-purple-50 text-purple-900 font-bold border border-purple-200 flex items-center gap-1.5">
-                <GraduationCap className="w-3.5 h-3.5 text-purple-600" />
+              <span className="px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-950/60 text-purple-900 dark:text-purple-200 font-bold border border-purple-200 dark:border-purple-700/60 flex items-center gap-1.5">
+                <GraduationCap className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
                 <span>Sertifikat olgan: {certifiedCount}</span>
               </span>
             )}
 
-            <span className="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-bold border border-emerald-200 flex items-center gap-1.5">
-              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+            <span className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 font-bold border border-emerald-200 dark:border-emerald-700/60 flex items-center gap-1.5">
+              <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
               <span>Aileaders: {successCount}</span>
             </span>
 
-            <span className="px-2.5 py-1 rounded-lg bg-blue-50 text-blue-900 font-bold border border-blue-200 flex items-center gap-1.5">
-              <GraduationCap className="w-3.5 h-3.5 text-blue-600" />
+            <span className="px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-900 dark:text-blue-200 font-bold border border-blue-200 dark:border-blue-700/60 flex items-center gap-1.5">
+              <GraduationCap className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
               <span>Coursera faol: {courseraCount}</span>
             </span>
 
-            <span className="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-900 font-bold border border-teal-300 flex items-center gap-1.5">
-              <FileCheck className="w-3.5 h-3.5 text-teal-700" />
+            <span className="px-2.5 py-1 rounded-lg bg-teal-50 dark:bg-teal-950/60 text-teal-900 dark:text-teal-200 font-bold border border-teal-300 dark:border-teal-700/60 flex items-center gap-1.5">
+              <FileCheck className="w-3.5 h-3.5 text-teal-700 dark:text-teal-400" />
               <span>Test topshirgan: {quizDoneCount}</span>
             </span>
 
-            <span className="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-800 font-bold border border-amber-200 flex items-center gap-1.5">
-              <Clock className="w-3.5 h-3.5 text-amber-600" />
+            <span className="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 font-bold border border-amber-200 dark:border-amber-700/60 flex items-center gap-1.5">
+              <Clock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
               <span>Kutilmoqda: {pendingCount}</span>
             </span>
 
             {errorCount > 0 && (
-              <span className="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-800 font-bold border border-rose-200 flex items-center gap-1.5">
-                <XCircle className="w-3.5 h-3.5 text-rose-600" />
+              <span className="px-2.5 py-1 rounded-lg bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 font-bold border border-rose-200 dark:border-rose-700/60 flex items-center gap-1.5">
+                <XCircle className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
                 <span>Xatolik: {errorCount}</span>
               </span>
             )}
@@ -1358,14 +1358,14 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
         <div className="flex-1 overflow-y-auto p-6 space-y-4">
           {activeTab === 'activate' ? (
             /* Batch Activation Panel */
-            <div className="p-5 rounded-2xl bg-amber-50/70 border-2 border-amber-300 space-y-4 animate-scale-up">
+            <div className="p-5 rounded-2xl bg-amber-50/70 dark:bg-amber-950/40 border-2 border-amber-300 dark:border-amber-700/70 space-y-4 animate-scale-up">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-sm font-black text-amber-950 flex items-center gap-2">
-                    <Mail className="w-4 h-4 text-amber-700" />
+                  <h3 className="text-sm font-black text-amber-950 dark:text-amber-200 flex items-center gap-2">
+                    <Mail className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                     <span>Gmail Pochtadagi Faollashtirish Xabarlarini Ommaviy Tasdiqlash</span>
                   </h3>
-                  <p className="text-xs text-amber-900 mt-1">
+                  <p className="text-xs text-amber-900 dark:text-amber-200/80 mt-1">
                     Gmail'ingizga kelgan bir nechta yoki barcha aktivatsiya havolalarini shu yerga nusxalab qo'ysangiz, robot ularning barchasini 1 soniyada tasdiqlab beradi.
                   </p>
                 </div>
@@ -1387,7 +1387,7 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
                   value={batchLinksText}
                   onChange={e => setBatchLinksText(e.target.value)}
                   placeholder="Xat ichidagi havolalarni shu yerga qo'ying (har bir qatorga bittadan):&#10;https://aileaders.uz/auth/activate/...&#10;https://aileaders.uz/auth/activate/..."
-                  className="w-full p-3 text-xs bg-white border border-amber-300 rounded-xl font-mono text-slate-900 focus:outline-none focus:border-amber-600"
+                  className="w-full p-3 text-xs bg-white dark:bg-slate-950/80 border border-amber-300 dark:border-amber-700/70 rounded-xl font-mono text-slate-900 dark:text-white focus:outline-none focus:border-amber-600 dark:focus:border-amber-500 placeholder:text-slate-400 dark:placeholder:text-slate-500"
                 />
 
                 <div className="flex justify-end">
@@ -1415,10 +1415,10 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
           ) : null}
 
           {/* Students List Table */}
-          <div className="border border-slate-200 rounded-2xl overflow-hidden bg-white shadow-xs">
+          <div className="border border-slate-200 dark:border-slate-700 rounded-2xl overflow-hidden bg-white dark:bg-slate-900 shadow-xs">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-100/80 text-slate-700 font-bold border-b border-slate-200 uppercase text-[10px] tracking-wider">
+                <thead className="bg-slate-100/80 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold border-b border-slate-200 dark:border-slate-700 uppercase text-[10px] tracking-wider">
                   <tr>
                     <th className="py-3 px-3 w-10 text-center">#</th>
                     <th className="py-3 px-4">O'quvchi F.I.SH</th>
@@ -1429,7 +1429,7 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
                     <th className="py-3 px-3 text-right">Amal</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                   {items.map((item, idx) => {
                     const isCurrent = currentIndex === idx;
                     return (
@@ -1437,39 +1437,39 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
                         key={item.student.id}
                         className={`transition-colors ${
                           isCurrent
-                            ? 'bg-blue-50/70 ring-1 ring-blue-400'
+                            ? 'bg-blue-50/70 dark:bg-blue-950/50 ring-1 ring-blue-400 dark:ring-blue-500'
                             : item.status === 'success'
-                            ? 'bg-emerald-50/20'
+                            ? 'bg-emerald-50/20 dark:bg-emerald-950/20'
                             : item.status === 'error'
-                            ? 'bg-rose-50/30'
-                            : 'hover:bg-slate-50/50'
+                            ? 'bg-rose-50/30 dark:bg-rose-950/25'
+                            : 'hover:bg-slate-50/50 dark:hover:bg-slate-800/50'
                         }`}
                       >
-                        <td className="py-3 px-3 text-center font-mono text-slate-500 font-semibold">
+                        <td className="py-3 px-3 text-center font-mono text-slate-500 dark:text-slate-400 font-semibold">
                           {idx + 1}
                         </td>
 
-                        <td className="py-3 px-4 font-bold text-slate-900">
+                        <td className="py-3 px-4 font-bold text-slate-900 dark:text-white">
                           <div>{item.student.fullName}</div>
                           {isCurrent && (
-                            <span className="text-[10px] text-blue-600 font-semibold flex items-center gap-1 mt-0.5 animate-pulse">
+                            <span className="text-[10px] text-blue-600 dark:text-blue-400 font-semibold flex items-center gap-1 mt-0.5 animate-pulse">
                               <RefreshCw className="w-3 h-3 animate-spin" />
                               <span>Hozir kiritilmoqda...</span>
                             </span>
                           )}
                         </td>
 
-                        <td className="py-3 px-3 font-mono text-slate-600">
+                        <td className="py-3 px-3 font-mono text-slate-600 dark:text-slate-300">
                           {item.student.birthDate || '—'}
                         </td>
 
                         <td className="py-3 px-3 font-mono">
-                          <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-slate-100 text-slate-800">
+                          <span className="px-1.5 py-0.5 rounded text-[11px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 border border-transparent dark:border-slate-700">
                             {item.series} {item.number}
                           </span>
                         </td>
 
-                        <td className="py-3 px-4 font-mono text-slate-600 text-[11px] truncate max-w-[180px]">
+                        <td className="py-3 px-4 font-mono text-slate-600 dark:text-slate-300 text-[11px] truncate max-w-[180px]">
                           {item.assignedEmail}
                         </td>
 
@@ -1477,80 +1477,80 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
                           <div className="space-y-1.5">
                             {/* Aileaders Status */}
                             <div className="flex items-center gap-1.5">
-                              <span className="text-[10px] font-bold text-slate-500 w-14">Aileaders:</span>
+                              <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 w-14">Aileaders:</span>
                               {item.status === 'certified' ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 text-purple-900 border border-purple-200">
-                                  <GraduationCap className="w-3 h-3 text-purple-600" />
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-purple-100 dark:bg-purple-950/70 text-purple-900 dark:text-purple-200 border border-purple-200 dark:border-purple-700/60">
+                                  <GraduationCap className="w-3 h-3 text-purple-600 dark:text-purple-400" />
                                   <span>Tugatilgan</span>
                                 </span>
                               ) : item.status === 'success' ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
-                                  <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/60">
+                                  <CheckCircle2 className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
                                   <span>Ro'yxatdan o'tdi</span>
                                 </span>
                               ) : item.status === 'processing' ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-800 animate-pulse">
-                                  <RefreshCw className="w-3 h-3 animate-spin text-blue-600" />
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 dark:bg-blue-950/70 text-blue-800 dark:text-blue-300 border border-transparent dark:border-blue-700/60 animate-pulse">
+                                  <RefreshCw className="w-3 h-3 animate-spin text-blue-600 dark:text-blue-400" />
                                   <span>Yuborilmoqda...</span>
                                 </span>
                               ) : item.status === 'error' ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200" title={item.errorMessage}>
-                                  <XCircle className="w-3 h-3 text-rose-600" />
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-700/60" title={item.errorMessage}>
+                                  <XCircle className="w-3 h-3 text-rose-600 dark:text-rose-400" />
                                   <span className="truncate max-w-[120px]">{item.errorMessage || "Xatolik"}</span>
                                 </span>
                               ) : (
-                                <span className="text-slate-400 font-medium text-[10px]">Navbatda</span>
+                                <span className="text-slate-400 dark:text-slate-500 font-medium text-[10px]">Navbatda</span>
                               )}
                             </div>
 
                             {/* Coursera Status */}
                             <div className="flex items-center gap-1.5">
-                              <span className="text-[10px] font-bold text-slate-500 w-14">Coursera:</span>
+                              <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 w-14">Coursera:</span>
                               {item.courseraStatus === 'verified' || !!item.student.courseraVerified || item.status === 'certified' ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 text-blue-900 border border-blue-200">
-                                  <CheckCircle2 className="w-3 h-3 text-blue-600" />
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-100 dark:bg-blue-950/70 text-blue-900 dark:text-blue-200 border border-blue-200 dark:border-blue-700/60">
+                                  <CheckCircle2 className="w-3 h-3 text-blue-600 dark:text-blue-400" />
                                   <span>Faol & Tasdiqlangan</span>
                                 </span>
                               ) : item.courseraStatus === 'processing' ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 animate-pulse">
-                                  <RefreshCw className="w-3 h-3 animate-spin text-indigo-600" />
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 dark:bg-indigo-950/70 text-indigo-800 dark:text-indigo-300 border border-transparent dark:border-indigo-700/60 animate-pulse">
+                                  <RefreshCw className="w-3 h-3 animate-spin text-indigo-600 dark:text-indigo-400" />
                                   <span>Ulanmoqda...</span>
                                 </span>
                               ) : item.courseraStatus === 'waiting_email' ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
-                                  <Mail className="w-3 h-3 text-amber-700" />
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700/60">
+                                  <Mail className="w-3 h-3 text-amber-700 dark:text-amber-400" />
                                   <span>Xat kutilmoqda</span>
                                 </span>
                               ) : item.courseraStatus === 'error' ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
-                                  <AlertTriangle className="w-3 h-3 text-rose-600" />
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-700/60">
+                                  <AlertTriangle className="w-3 h-3 text-rose-600 dark:text-rose-400" />
                                   <span>Xato</span>
                                 </span>
                               ) : (
-                                <span className="text-slate-400 font-medium text-[10px]">Ulanmagan</span>
+                                <span className="text-slate-400 dark:text-slate-500 font-medium text-[10px]">Ulanmagan</span>
                               )}
                             </div>
 
                             {/* Coursera Quizzes Status */}
                             <div className="flex items-center gap-1.5">
-                              <span className="text-[10px] font-bold text-slate-500 w-14">Testlar:</span>
+                              <span className="text-[10px] font-bold text-slate-500 dark:text-slate-400 w-14">Testlar:</span>
                               {item.quizStatus === 'completed' || item.student.courseraQuizStatus === 'completed' || item.status === 'certified' ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 text-teal-900 border border-teal-300">
-                                  <CheckCircle2 className="w-3 h-3 text-teal-600" />
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-teal-100 dark:bg-teal-950/70 text-teal-900 dark:text-teal-200 border border-teal-300 dark:border-teal-700/60">
+                                  <CheckCircle2 className="w-3 h-3 text-teal-600 dark:text-teal-400" />
                                   <span>4/4 Topshirildi</span>
                                 </span>
                               ) : item.quizStatus === 'processing' ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 animate-pulse">
-                                  <RefreshCw className="w-3 h-3 animate-spin text-emerald-600" />
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-transparent dark:border-emerald-700/60 animate-pulse">
+                                  <RefreshCw className="w-3 h-3 animate-spin text-emerald-600 dark:text-emerald-400" />
                                   <span>Yechilmoqda (1-4)...</span>
                                 </span>
                               ) : item.quizStatus === 'error' ? (
-                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200" title={item.errorMessage}>
-                                  <AlertTriangle className="w-3 h-3 text-rose-600" />
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-700/60" title={item.errorMessage}>
+                                  <AlertTriangle className="w-3 h-3 text-rose-600 dark:text-rose-400" />
                                   <span>Xato</span>
                                 </span>
                               ) : (
-                                <span className="text-slate-400 font-medium text-[10px]">Topshirilmagan</span>
+                                <span className="text-slate-400 dark:text-slate-500 font-medium text-[10px]">Topshirilmagan</span>
                               )}
                             </div>
                           </div>
@@ -1559,7 +1559,7 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
                         <td className="py-3 px-3 text-right">
                           {item.status === 'certified' || !!item.student.certificateLink ? (
                             <div className="flex items-center justify-end gap-1.5">
-                              <span className="text-[10px] text-purple-700 font-bold px-2 py-1 bg-purple-50 rounded-lg border border-purple-200 inline-flex items-center gap-1">
+                              <span className="text-[10px] text-purple-700 dark:text-purple-200 font-bold px-2 py-1 bg-purple-50 dark:bg-purple-950/70 rounded-lg border border-purple-200 dark:border-purple-700/60 inline-flex items-center gap-1">
                                 🎓 Sertifikatlangan
                               </span>
                               {item.student.certificateLink && (
@@ -1567,7 +1567,7 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
                                   href={item.student.certificateLink}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="p-1.5 text-blue-600 hover:text-blue-800 hover:bg-blue-50 rounded-lg transition-colors border border-blue-200 inline-flex items-center"
+                                  className="p-1.5 text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 hover:bg-blue-50 dark:hover:bg-blue-950/60 rounded-lg transition-colors border border-blue-200 dark:border-blue-800/60 inline-flex items-center"
                                   title="Rasmiy Coursera sertifikatini ko'rish"
                                 >
                                   <ExternalLink className="w-3.5 h-3.5" />
@@ -1580,7 +1580,7 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
                                     navigator.clipboard.writeText(item.student.certificateLink || '');
                                     showToast("Sertifikat havolasi nusxalandi!");
                                   }}
-                                  className="p-1.5 text-slate-600 hover:text-slate-800 hover:bg-slate-100 rounded-lg transition-colors border border-slate-200 cursor-pointer"
+                                  className="p-1.5 text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors border border-slate-200 dark:border-slate-700 cursor-pointer"
                                   title="Havolani nusxalash"
                                 >
                                   <Copy className="w-3.5 h-3.5" />
@@ -1611,10 +1611,10 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
                                   type="button"
                                   onClick={() => processStudentQuiz(idx)}
                                   disabled={isRunning || isCourseraRunning || isQuizRunning || isAutopilotRunning}
-                                  className="px-2 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 rounded-lg text-[10px] font-extrabold transition-all cursor-pointer flex items-center gap-1 disabled:opacity-50"
+                                  className="px-2 py-1 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/60 rounded-lg text-[10px] font-extrabold transition-all cursor-pointer flex items-center gap-1 disabled:opacity-50"
                                   title="Ushbu o'quvchi uchun Coursera 4 ta testini avtomatik yechib, sertifikat havolasini oladi"
                                 >
-                                  <FileCheck className="w-3 h-3 text-emerald-700" />
+                                  <FileCheck className="w-3 h-3 text-emerald-700 dark:text-emerald-400" />
                                   <span>Test + Sertifikat</span>
                                 </button>
                               )}
@@ -1624,10 +1624,10 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
                                 type="button"
                                 onClick={() => processStudentCoursera(idx)}
                                 disabled={isRunning || isCourseraRunning || isQuizRunning || isAutopilotRunning}
-                                className="px-2 py-1 bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 rounded-lg text-[10px] font-bold transition-all cursor-pointer flex items-center gap-1 disabled:opacity-50"
+                                className="px-2 py-1 bg-blue-50 dark:bg-blue-950/60 hover:bg-blue-100 dark:hover:bg-blue-900/70 text-blue-700 dark:text-blue-300 border border-blue-200 dark:border-blue-700/60 rounded-lg text-[10px] font-bold transition-all cursor-pointer flex items-center gap-1 disabled:opacity-50"
                                 title="Ushbu o'quvchini Coursera rasmiy dasturidan ro'yxatdan o'tkazish va tasdiqlash"
                               >
-                                <GraduationCap className="w-3 h-3 text-blue-600" />
+                                <GraduationCap className="w-3 h-3 text-blue-600 dark:text-blue-400" />
                                 <span>Coursera</span>
                               </button>
 
@@ -1636,10 +1636,10 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
                                 type="button"
                                 onClick={() => handleResendVerification(idx)}
                                 disabled={isRunning || isAutopilotRunning}
-                                className="px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-300 rounded-lg text-[10px] font-bold transition-all cursor-pointer flex items-center gap-1 disabled:opacity-50"
+                                className="px-2 py-1 bg-amber-50 dark:bg-amber-950/60 hover:bg-amber-100 dark:hover:bg-amber-900/70 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700/60 rounded-lg text-[10px] font-bold transition-all cursor-pointer flex items-center gap-1 disabled:opacity-50"
                                 title="Gmail pochtasiga tasdiqlash xatini qayta yuborish (Resend verification)"
                               >
-                                <Mail className="w-3 h-3 text-amber-700" />
+                                <Mail className="w-3 h-3 text-amber-700 dark:text-amber-400" />
                                 <span>Qayta xat</span>
                               </button>
 
@@ -1648,7 +1648,7 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
                                 type="button"
                                 onClick={() => processStudent(idx)}
                                 disabled={isRunning || isCourseraRunning || isAutopilotRunning}
-                                className="p-1 hover:bg-slate-200 text-slate-700 rounded-lg transition-colors cursor-pointer"
+                                className="p-1 hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 rounded-lg transition-colors cursor-pointer"
                                 title="Aileaders'dan qaytadan o'tkazish"
                               >
                                 <RefreshCw className="w-3.5 h-3.5" />
@@ -1658,10 +1658,10 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
                               <button
                                 type="button"
                                 onClick={() => handleSingleActivate(idx)}
-                                className="p-1 hover:bg-amber-100 text-amber-700 rounded-lg transition-colors cursor-pointer"
+                                className="p-1 hover:bg-amber-100 dark:hover:bg-amber-950/70 text-amber-700 dark:text-amber-400 rounded-lg transition-colors cursor-pointer"
                                 title="Gmail'dan kelgan havolani qo'lda kiritish"
                               >
-                                <Mail className="w-3.5 h-3.5 text-amber-700" />
+                                <Mail className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
                               </button>
                             </div>
                           )}
@@ -1676,13 +1676,13 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
         </div>
 
         {/* Footer */}
-        <div className="px-6 py-3.5 bg-slate-100 border-t border-slate-200 flex items-center justify-between flex-shrink-0">
-          <div className="text-xs text-slate-600">
-            Avtomatlashtirish o'quvchi ma'lumotlarini OneID/ERP orqali tekshiradi va barcha xatlarni <b>{globalEmail}</b> pochtasiga yo'naltiradi.
+        <div className="px-6 py-3.5 bg-slate-100 dark:bg-slate-950/80 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between flex-shrink-0">
+          <div className="text-xs text-slate-600 dark:text-slate-400">
+            Avtomatlashtirish o'quvchi ma'lumotlarini OneID/ERP orqali tekshiradi va barcha xatlarni <b className="text-slate-800 dark:text-slate-200">{globalEmail}</b> pochtasiga yo'naltiradi.
           </div>
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-white hover:bg-slate-50 border border-slate-300 text-slate-700 font-bold text-xs rounded-xl shadow-xs cursor-pointer"
+            className="px-4 py-2 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-bold text-xs rounded-xl shadow-xs cursor-pointer"
           >
             Yopish
           </button>
@@ -1691,32 +1691,32 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
 
       {/* Turbo Bookmarklet Modal */}
       {showBookmarkletModal && (
-        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm animate-fade-in">
-          <div className="relative w-full max-w-lg bg-white rounded-2xl shadow-2xl p-6 border border-slate-200">
-            <div className="flex items-center justify-between pb-3 border-b border-slate-200">
+        <div className="fixed inset-0 z-60 flex items-center justify-center p-4 bg-slate-950/80 dark:bg-slate-950/85 backdrop-blur-sm animate-fade-in">
+          <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 rounded-2xl shadow-2xl p-6 border border-slate-200 dark:border-slate-700">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200 dark:border-slate-800">
               <div className="flex items-center gap-2">
                 <Bookmark className="w-5 h-5 text-amber-500 fill-amber-500" />
-                <h3 className="text-base font-black text-slate-900">
+                <h3 className="text-base font-black text-slate-900 dark:text-white">
                   Coursera Turbo Bookmarklet (0.5s Tezlatkich)
                 </h3>
               </div>
               <button
                 onClick={() => setShowBookmarkletModal(false)}
-                className="p-1 text-slate-400 hover:text-slate-600 rounded-lg cursor-pointer"
+                className="p-1 text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 rounded-lg cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <div className="py-4 space-y-3.5 text-xs text-slate-600">
-              <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-950 font-medium">
-                <span className="font-bold text-emerald-800 block mb-0.5">💡 Eng qulay va tezkor yo'l:</span>
+            <div className="py-4 space-y-3.5 text-xs text-slate-600 dark:text-slate-300">
+              <div className="p-3 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-emerald-950 dark:text-emerald-200 font-medium">
+                <span className="font-bold text-emerald-800 dark:text-emerald-300 block mb-0.5">💡 Eng qulay va tezkor yo'l:</span>
                 Courseraga o'zingiz kirib, qo'lda xatcho'p bosib o'tirishingiz shart emas! Oynaning yuqorisidagi <strong>"🚀 To'liq Avtopilot Sertifikatlash"</strong> yoki har bir o'quvchi kartochkasidagi <strong>"⚡️ Robot orqali yechish"</strong> tugmasini bitta bossangiz, serverning o'zi barcha testlarni 1 daqiqada topshirib, sertifikat havolasini avtomatik bazaga yozib qo'yadi!
               </div>
 
-              <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl">
-                <div className="font-bold text-amber-900 mb-1">Brauzer Xatcho'pidan foydalanish tartibi:</div>
-                <ol className="list-decimal list-inside space-y-1 text-amber-800">
+              <div className="p-3 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 rounded-xl">
+                <div className="font-bold text-amber-900 dark:text-amber-200 mb-1">Brauzer Xatcho'pidan foydalanish tartibi:</div>
+                <ol className="list-decimal list-inside space-y-1 text-amber-800 dark:text-amber-200/90">
                   <li>Quyidagi tugmani sichqoncha bilan ushlab, brauzerning Yuqori Xatcho'plar (Bookmarks) paneliga sudrab tashlang (Drag & Drop).</li>
                   <li>Coursera test sahifasida (Quiz 1, 2, 3 yoki 4) "Start attempt" yoki savollar chiqqanida xatcho'pni bosing.</li>
                   <li>Robot barcha savollarni 100% to'g'ri belgilaydi va avtomatik "Submit" tugmasini bosadi.</li>
@@ -1728,22 +1728,22 @@ export const ClassBatchAutomationModal: React.FC<ClassBatchAutomationModalProps>
                 <a
                   href={`javascript:(function(){const notify=(msg,bg='#059669')=>{let d=document.getElementById('b1m-toast');if(!d){d=document.createElement('div');d.id='b1m-toast';d.style.cssText='position:fixed;top:24px;right:24px;padding:14px 22px;border-radius:12px;font-family:system-ui,-apple-system,sans-serif;font-size:14px;font-weight:700;color:#fff;z-index:9999999;box-shadow:0 12px 30px rgba(0,0,0,0.35);transition:all 0.3s ease;';document.body.appendChild(d);}d.style.background=bg;d.innerText=msg;clearTimeout(window._b1mTimer);window._b1mTimer=setTimeout(()=>d.remove(),6000);};const clickEl=(el)=>{try{el.scrollIntoView({behavior:'smooth',block:'center'});}catch(e){}try{el.click();}catch(e){}try{el.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));}catch(e){}try{el.dispatchEvent(new Event('change',{bubbles:true}));}catch(e){}};const u=location.href.toLowerCase();const certLink=document.querySelector('a[href*="/records/"],a[href*="/verify/"]');if(certLink&&(u.includes('/accomplishments')||u.includes('/records')||u.includes('/home')||u.includes('/learn'))){const fullHref=certLink.href;try{navigator.clipboard.writeText(fullHref);}catch(e){}notify('🎓 Sertifikat nusxalandi: '+fullHref);return;}const startBtns=Array.from(document.querySelectorAll('button,a')).filter(b=>{const t=(b.innerText||'').trim().toLowerCase();return(t.includes('start attempt')||t.includes('resume')||t.includes('начать попытку')||t.includes('take quiz')||t.includes('продолжить')||t.includes('start quiz')||t.includes('try again')||t.includes('пройти тест'))&&!b.disabled;});if(startBtns.length>0&&!document.querySelector('input[type="radio"],input[type="checkbox"],[role="radio"]')){clickEl(startBtns[0]);notify('🚀 Test boshlanmoqda... 2 soniya kuting va xatcho\\'pni qayta bosing!');return;}const answers=['create new content','создавать новый контент','images of cats and then used to generate new images of cats','изображениях кошек','кошек и собак','foundation model is a large ai model pretrained on a vast quantity of data','designed to be adapted','базовая модель','адаптирован','short piece of text','control the output','промпт'];const inputs=Array.from(document.querySelectorAll('input[type="radio"],input[type="checkbox"],[role="radio"],[role="checkbox"]'));if(inputs.length===0){notify('⚠️ Test savollari topilmadi. Avval testni oching yoki Start Attempt bosing!','#d97706');return;}let selected=0;inputs.forEach(r=>{const p=r.closest('label')||r.closest('[role="radiogroup"]')||r.parentElement;const txt=(p?(p.innerText||''):'')+(r.nextElementSibling?(r.nextElementSibling.innerText||''):'');const low=txt.toLowerCase();if(low.includes('too much data')||low.includes('слишком много данных')||low.includes('слишком большом')){return;}const matched=answers.some(a=>low.includes(a.toLowerCase()));if(matched){clickEl(r);selected++;}});if(selected<inputs.length/4){inputs.forEach(r=>{const p=r.closest('label')||r.parentElement;const t=(p?(p.innerText||''):'').toLowerCase();if(t.length>10&&!t.includes('too much data')&&!t.includes('слишком много данных')){clickEl(r);selected++;}});}setTimeout(()=>{const submitBtn=Array.from(document.querySelectorAll('button')).find(b=>{const t=(b.innerText||'').trim().toLowerCase();return(t==='submit'||t==='submit attempt'||t==='отправить'||t==='отправить попытку'||t.startsWith('submit'))&&!b.disabled;});if(submitBtn){clickEl(submitBtn);setTimeout(()=>{const modalConfirm=Array.from(document.querySelectorAll('button')).find(b=>{const t=(b.innerText||'').trim().toLowerCase();return(t==='submit'||t==='отправить'||t.includes('yes')||t.includes('да'))&&!b.disabled;});if(modalConfirm)clickEl(modalConfirm);},1000);notify('✅ Test 100% yechildi va Submit qilindi!');}else{notify('✅ Javoblar belgilandi! Sahifa pastidagi Submit tugmasini bosing.');}},600);})();`}
                   onClick={e => e.preventDefault()}
-                  className="px-6 py-3 bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white font-black text-sm rounded-xl shadow-lg border-2 border-white cursor-grab active:cursor-grabbing hover:scale-105 transition-all inline-flex items-center gap-2"
+                  className="px-6 py-3 bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white font-black text-sm rounded-xl shadow-lg border-2 border-white dark:border-slate-700 cursor-grab active:cursor-grabbing hover:scale-105 transition-all inline-flex items-center gap-2"
                   title="Ushbu tugmani brauzer xatcho'plar paneliga sudrab qo'ying"
                 >
                   <Bookmark className="w-5 h-5 fill-white" />
                   <span>⚡️ Coursera Turbo Solver (Sudrab oling)</span>
                 </a>
-                <span className="text-[11px] text-slate-500 font-medium text-center">
+                <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium text-center">
                   Tugmani sichqoncha bilan ushlab, brauzerning Bookmarks paneliga sudrab qo'ying
                 </span>
               </div>
             </div>
 
-            <div className="pt-3 border-t border-slate-200 flex justify-end">
+            <div className="pt-3 border-t border-slate-200 dark:border-slate-800 flex justify-end">
               <button
                 onClick={() => setShowBookmarkletModal(false)}
-                className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-xl text-xs cursor-pointer"
+                className="px-4 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-bold rounded-xl text-xs cursor-pointer"
               >
                 Tushunarli
               </button>

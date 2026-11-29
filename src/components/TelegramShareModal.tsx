@@ -81,13 +81,13 @@ export const TelegramShareModal: React.FC<TelegramShareModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
-      <div className="relative w-full max-w-md bg-white rounded-2xl shadow-2xl p-6 border border-slate-200 overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-xs animate-fade-in">
+      <div className="relative w-full max-w-md bg-white dark:bg-slate-900 rounded-2xl shadow-2xl p-6 border border-slate-200 dark:border-slate-700 overflow-hidden">
         
         {/* Close Button */}
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-500 hover:text-slate-800 transition-colors cursor-pointer"
+          className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 flex items-center justify-center text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white transition-colors cursor-pointer"
           title="Yopish"
         >
           <X className="w-4 h-4" />
@@ -99,33 +99,33 @@ export const TelegramShareModal: React.FC<TelegramShareModalProps> = ({
             <Send className="w-6 h-6 ml-0.5" />
           </div>
           <div>
-            <h3 className="text-base font-bold text-slate-900 tracking-tight">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white tracking-tight">
               Fayl yuklab olindi! 🎉
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Ushbu faylni Telegram orqali yubormoqchimisiz?
             </p>
           </div>
         </div>
 
         {/* File Details Card */}
-        <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 mb-4 space-y-2">
+        <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-700 mb-4 space-y-2">
           <div className="flex items-start gap-3">
-            <div className="w-9 h-9 rounded-lg bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center flex-shrink-0 mt-0.5">
+            <div className="w-9 h-9 rounded-lg bg-rose-50 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-700/60 text-rose-600 dark:text-rose-400 flex items-center justify-center flex-shrink-0 mt-0.5">
               <FileText className="w-5 h-5" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-xs font-bold text-slate-900 truncate" title={fileName}>
+              <div className="text-xs font-bold text-slate-900 dark:text-white truncate" title={fileName}>
                 {fileName}
               </div>
-              <div className="text-[11px] text-slate-500 mt-0.5">
-                {className} sinfi • <span className="font-semibold text-emerald-600">{studentCount} ta sertifikat</span>
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                {className} sinfi • <span className="font-semibold text-emerald-600 dark:text-emerald-400">{studentCount} ta sertifikat</span>
               </div>
             </div>
           </div>
 
-          <div className="pt-2 border-t border-slate-200/60 flex items-center gap-1.5 text-[11px] text-slate-500">
-            <Info className="w-3.5 h-3.5 text-blue-500 flex-shrink-0" />
+          <div className="pt-2 border-t border-slate-200/60 dark:border-slate-800 flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+            <Info className="w-3.5 h-3.5 text-blue-500 dark:text-blue-400 flex-shrink-0" />
             <span>Fayl kompyuteringiz <b>"Yuklanmalar" (Downloads)</b> jildida saqlandi.</span>
           </div>
         </div>
@@ -135,7 +135,7 @@ export const TelegramShareModal: React.FC<TelegramShareModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 py-2.5 px-3 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors text-center cursor-pointer"
+            className="flex-1 py-2.5 px-3 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors text-center cursor-pointer"
           >
             Yo'q, kerak emas
           </button>

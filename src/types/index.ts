@@ -16,6 +16,7 @@ export interface Student {
   errorReason?: string;
   errorImage?: string; // base64 or URL
   createdAt: string;
+  sortOrder?: number; // Exact table/row order index from uploaded sheet or manual creation
   certifiedAt?: string; // EXACT timestamp with seconds when certificate was entered
   courseraVerified?: boolean;
   courseraRegisteredAt?: string;

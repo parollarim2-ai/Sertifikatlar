@@ -281,41 +281,41 @@ export const TelegramBotTab: React.FC<TelegramBotTabProps> = ({
 
       {/* Control Strip & Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs">
-          <div className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Jami Sinflar</div>
-          <div className="text-2xl font-black text-slate-900 mt-1">{classes.length} ta</div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Tizimga kiritilgan jami sinflar</div>
+        <div className="p-4 rounded-xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700 shadow-2xs apple-glass-card">
+          <div className="text-[11px] font-bold text-slate-500 dark:text-slate-400 uppercase tracking-wider">Jami Sinflar</div>
+          <div className="text-2xl font-black text-slate-900 dark:text-white mt-1">{classes.length} ta</div>
+          <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Tizimga kiritilgan jami sinflar</div>
         </div>
 
-        <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs">
-          <div className="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">Botga Ulangan Ustozlar</div>
-          <div className="text-2xl font-black text-emerald-600 mt-1">{telegramUsers.length} nafar</div>
-          <div className="text-[11px] text-slate-400 mt-0.5">Botni ishga tushirgan ustozlar</div>
+        <div className="p-4 rounded-xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700 shadow-2xs apple-glass-card">
+          <div className="text-[11px] font-bold text-emerald-600 dark:text-emerald-400 uppercase tracking-wider">Botga Ulangan Ustozlar</div>
+          <div className="text-2xl font-black text-emerald-600 dark:text-emerald-400 mt-1">{telegramUsers.length} nafar</div>
+          <div className="text-[11px] text-slate-400 dark:text-slate-500 mt-0.5">Botni ishga tushirgan ustozlar</div>
         </div>
 
-        <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs flex flex-col justify-between">
-          <div className="text-[11px] font-bold text-indigo-600 uppercase tracking-wider">Baza Sinxronligi</div>
+        <div className="p-4 rounded-xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700 shadow-2xs apple-glass-card flex flex-col justify-between">
+          <div className="text-[11px] font-bold text-indigo-600 dark:text-indigo-400 uppercase tracking-wider">Baza Sinxronligi</div>
           <div className="flex items-center gap-1.5 mt-1">
             <span className="w-2 h-2 rounded-full bg-emerald-500"></span>
-            <span className="text-sm font-black text-slate-900">Firestore 100% Jonli</span>
+            <span className="text-sm font-black text-slate-900 dark:text-white">Firestore 100% Jonli</span>
           </div>
           <button
             onClick={handleForceRefresh}
             disabled={isForceRefreshing}
-            className="w-full mt-2 py-1.5 px-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+            className="w-full mt-2 py-1.5 px-2 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 text-indigo-700 dark:text-indigo-300 text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3 h-3 ${isForceRefreshing ? 'animate-spin' : ''}`} />
             <span>Bazani yangilash</span>
           </button>
         </div>
 
-        <div className="p-4 rounded-xl bg-white border border-slate-200 shadow-2xs flex flex-col justify-between">
-          <div className="text-[11px] font-bold text-blue-600 uppercase tracking-wider">Avtomatik Tekshiruv</div>
-          <div className="text-sm font-black text-slate-900 mt-1">100% Tayyor Sinflar</div>
+        <div className="p-4 rounded-xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700 shadow-2xs apple-glass-card flex flex-col justify-between">
+          <div className="text-[11px] font-bold text-blue-600 dark:text-sky-400 uppercase tracking-wider">Avtomatik Tekshiruv</div>
+          <div className="text-sm font-black text-slate-900 dark:text-white mt-1">100% Tayyor Sinflar</div>
           <button
             onClick={handleTriggerAutoNotify}
             disabled={isCheckingAutoNotify}
-            className="w-full mt-2 py-1.5 px-2 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+            className="w-full mt-2 py-1.5 px-2 rounded-lg bg-blue-50 dark:bg-sky-950/70 hover:bg-blue-100 dark:hover:bg-sky-900/70 text-blue-700 dark:text-sky-300 text-xs font-bold transition-all flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`w-3 h-3 ${isCheckingAutoNotify ? 'animate-spin' : ''}`} />
             <span>Xabar yuborish</span>
@@ -324,22 +324,22 @@ export const TelegramBotTab: React.FC<TelegramBotTabProps> = ({
       </div>
 
       {/* Teachers Connection Status Table */}
-      <div className="bg-white border border-slate-200 rounded-2xl shadow-xs overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-200 bg-slate-50/70 flex items-center justify-between flex-wrap gap-3">
+      <div className="bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-xs overflow-hidden apple-glass">
+        <div className="px-6 py-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50/70 dark:bg-slate-800/70 flex items-center justify-between flex-wrap gap-3">
           <div>
-            <h3 className="text-sm font-bold text-slate-900">Ustozlarning Telegram Bot Holati</h3>
-            <p className="text-xs text-slate-500">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">Ustozlarning Telegram Bot Holati</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               Har ikkala loyiha bo'yicha qaysi ustoz botga ulangani va sinf holati real vaqt rejimida ko'rinadi
             </p>
           </div>
 
           <div className="flex items-center gap-2 flex-wrap">
-            <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 text-[11px] font-bold">
+            <div className="inline-flex rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5 text-[11px] font-bold">
               <button
                 type="button"
                 onClick={() => setProjectFilter('all')}
                 className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-                  projectFilter === 'all' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:bg-slate-100'
+                  projectFilter === 'all' ? 'bg-slate-900 dark:bg-sky-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 Barchasi ({classes.length})
@@ -348,7 +348,7 @@ export const TelegramBotTab: React.FC<TelegramBotTabProps> = ({
                 type="button"
                 onClick={() => setProjectFilter('ai')}
                 className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-                  projectFilter === 'ai' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+                  projectFilter === 'ai' ? 'bg-blue-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 🚀 1M Promter ({classes.filter(c => c.projectType !== 'developer').length})
@@ -357,7 +357,7 @@ export const TelegramBotTab: React.FC<TelegramBotTabProps> = ({
                 type="button"
                 onClick={() => setProjectFilter('developer')}
                 className={`px-2.5 py-1 rounded-md transition-colors cursor-pointer ${
-                  projectFilter === 'developer' ? 'bg-emerald-600 text-white' : 'text-slate-600 hover:bg-slate-100'
+                  projectFilter === 'developer' ? 'bg-emerald-600 text-white' : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 💡 5M AI ({classes.filter(c => c.projectType === 'developer').length})
@@ -367,7 +367,7 @@ export const TelegramBotTab: React.FC<TelegramBotTabProps> = ({
             {onRefreshUsers && (
               <button
                 onClick={onRefreshUsers}
-                className="py-1.5 px-3 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="py-1.5 px-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Yangilash</span>
@@ -377,13 +377,13 @@ export const TelegramBotTab: React.FC<TelegramBotTabProps> = ({
         </div>
 
         {classes.length === 0 ? (
-          <div className="py-12 text-center text-xs text-slate-400">
+          <div className="py-12 text-center text-xs text-slate-400 dark:text-slate-500">
             Hozircha tizimga sinflar kiritilmagan.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
-              <thead className="bg-slate-100/70 text-slate-600 font-bold border-b border-slate-200">
+              <thead className="bg-slate-100/70 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-700">
                 <tr>
                   <th className="py-3 px-4">Sinf</th>
                   <th className="py-3 px-4">Loyiha</th>
@@ -394,7 +394,7 @@ export const TelegramBotTab: React.FC<TelegramBotTabProps> = ({
                   <th className="py-3 px-4 text-right">Amal</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-200">
+              <tbody className="divide-y divide-slate-200 dark:divide-slate-800">
                 {classes
                   .filter((cls) => {
                     if (projectFilter === 'developer') return cls.projectType === 'developer';
@@ -420,11 +420,11 @@ export const TelegramBotTab: React.FC<TelegramBotTabProps> = ({
                   const tgUser = telegramUsers.find((u) => u.classId === cls.id);
 
                   return (
-                    <tr key={cls.id} className="hover:bg-slate-50/70 transition-colors">
-                      <td className="py-3.5 px-4 font-bold text-slate-900">
+                    <tr key={cls.id} className="hover:bg-slate-50/70 dark:hover:bg-slate-800/50 transition-colors">
+                      <td className="py-3.5 px-4 font-bold text-slate-900 dark:text-white">
                         <div>{cls.name}</div>
                         {cls.isExternalSchool && (
-                          <div className="text-[10px] font-medium text-indigo-600">
+                          <div className="text-[10px] font-medium text-indigo-600 dark:text-indigo-400">
                             {cls.schoolName || 'Boshqa maktab'}
                           </div>
                         )}
@@ -433,58 +433,58 @@ export const TelegramBotTab: React.FC<TelegramBotTabProps> = ({
                         <span
                           className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold border ${
                             track === 'developer'
-                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                              : 'bg-blue-50 text-blue-700 border-blue-200'
+                              ? 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-700/60'
+                              : 'bg-blue-50 dark:bg-blue-950/70 text-blue-700 dark:text-blue-300 border-blue-200 dark:border-blue-700/60'
                           }`}
                         >
                           {track === 'developer' ? '💡 5M AI Yetakchilari' : '🚀 1M Promter'}
                         </span>
                       </td>
-                      <td className="py-3.5 px-4 font-medium text-slate-800">
+                      <td className="py-3.5 px-4 font-medium text-slate-800 dark:text-slate-200">
                         {cls.teacherName}
                       </td>
                       <td className="py-3.5 px-4">
                         <div className="flex items-center gap-1.5 font-mono text-[11px]">
-                          <span className="text-emerald-700 font-bold" title="Sertifikat olganlar">🟢 {certified}</span>
+                          <span className="text-emerald-700 dark:text-emerald-400 font-bold" title="Sertifikat olganlar">🟢 {certified}</span>
                           {track === 'developer' && registered > 0 && (
-                            <span className="text-amber-600 font-bold" title="Ro'yxatdan o'tganlar">📝 {registered}</span>
+                            <span className="text-amber-600 dark:text-amber-400 font-bold" title="Ro'yxatdan o'tganlar">📝 {registered}</span>
                           )}
-                          <span className="text-rose-700 font-bold" title="Xatolik chiqqanlar">🔴 {errors}</span>
+                          <span className="text-rose-700 dark:text-rose-400 font-bold" title="Xatolik chiqqanlar">🔴 {errors}</span>
                           {pending > 0 && (
-                            <span className="text-slate-500 font-medium" title="Kutilayotganlar">⚪️ {pending}</span>
+                            <span className="text-slate-500 dark:text-slate-400 font-medium" title="Kutilayotganlar">⚪️ {pending}</span>
                           )}
                         </div>
                       </td>
                       <td className="py-3.5 px-4">
                         {tgUser ? (
                           <div className="flex items-center gap-2">
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/60">
                               <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                               <span>Ulangan: {tgUser.username || tgUser.firstName || 'Ustoz'}</span>
                             </span>
                           </div>
                         ) : (
-                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 text-slate-500 border border-slate-200">
-                            <span className="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+                          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200 dark:border-slate-700">
+                            <span className="w-1.5 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600"></span>
                             <span>Hali kirmagan</span>
                           </span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-slate-500 text-[11px]">
+                      <td className="py-3.5 px-4 text-slate-500 dark:text-slate-400 text-[11px]">
                         {tgUser ? (
                           <span>
                             {new Date(tgUser.lastActiveAt).toLocaleDateString('uz-UZ')}{' '}
                             {new Date(tgUser.lastActiveAt).toLocaleTimeString('uz-UZ', { hour: '2-digit', minute: '2-digit' })}
                           </span>
                         ) : (
-                          <span className="text-slate-400">—</span>
+                          <span className="text-slate-400 dark:text-slate-600">—</span>
                         )}
                       </td>
                       <td className="py-3.5 px-4 text-right">
                         <button
                           type="button"
                           onClick={() => onOpenTeacherMessageModal(cls)}
-                          className="py-1 px-3 rounded-lg bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs transition-colors cursor-pointer"
+                          className="py-1 px-3 rounded-lg bg-blue-50 dark:bg-blue-950/70 hover:bg-blue-100 dark:hover:bg-blue-900/70 text-blue-700 dark:text-blue-300 border border-transparent dark:border-blue-800/60 font-bold text-xs transition-colors cursor-pointer"
                         >
                           {tgUser ? "✈️ Botga xabar yozish" : "Xabar yozish"}
                         </button>
@@ -499,27 +499,27 @@ export const TelegramBotTab: React.FC<TelegramBotTabProps> = ({
       </div>
 
       {/* Guide Card */}
-      <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-3">
-        <div className="flex items-center gap-2 text-xs font-bold text-slate-800 uppercase tracking-wider">
+      <div className="p-5 rounded-2xl bg-slate-50 dark:bg-slate-900/80 border border-slate-200 dark:border-slate-700/80 space-y-3">
+        <div className="flex items-center gap-2 text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
           <Sparkles className="w-4 h-4 text-[#24A1DE]" />
           <span>Telegram Bot qanday ishlaydi?</span>
         </div>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-slate-600 leading-relaxed">
-          <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-1">
-            <div className="font-bold text-slate-900">1. Loyiha va sinfni tanlash</div>
-            <p className="text-slate-500">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
+          <div className="p-3.5 rounded-xl bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-slate-700/70 space-y-1">
+            <div className="font-bold text-slate-900 dark:text-white">1. Loyiha va sinfni tanlash</div>
+            <p className="text-slate-500 dark:text-slate-400">
               Ustoz Telegramda <b>@Courseradan_bot</b> ga kirib <code>/start</code> bosadi, avval loyihani (<b>1M Promter</b> yoki <b>5M AI</b>) tanlaydi, so'ngra o'z sinfini belgilashi bilan barcha sinf ma'lumotlari darhol ochiladi.
             </p>
           </div>
-          <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-1">
-            <div className="font-bold text-slate-900">2. Telegramga nusxalash & PDF</div>
-            <p className="text-slate-500">
+          <div className="p-3.5 rounded-xl bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-slate-700/70 space-y-1">
+            <div className="font-bold text-slate-900 dark:text-white">2. Telegramga nusxalash & PDF</div>
+            <p className="text-slate-500 dark:text-slate-400">
               Ustoz o'z sinfi hisoboti, to'lov qoldig'i va xatolik skrinshotlarini ko'radi, <b>📲 Telegram uchun nusxalash</b> orqali havolalarni 1 bosishda ko'chiradi hamda <b>Yagona PDF</b> ni yuklab oladi.
             </p>
           </div>
-          <div className="p-3.5 rounded-xl bg-white border border-slate-200 space-y-1">
-            <div className="font-bold text-slate-900">3. Avtomatik xabarlar</div>
-            <p className="text-slate-500">
+          <div className="p-3.5 rounded-xl bg-white dark:bg-slate-950/70 border border-slate-200 dark:border-slate-700/70 space-y-1">
+            <div className="font-bold text-slate-900 dark:text-white">3. Avtomatik xabarlar</div>
+            <p className="text-slate-500 dark:text-slate-400">
               Sinfdagi barcha o'quvchilar ko'rib chiqilganda (hech qanday bo'sh qolmaganda), bot ustozga avtomatik tarzda <i>"To'liq sertifikatlar olindi, iltimos tekshiring"</i> xabarini yuboradi.
             </p>
           </div>
@@ -563,24 +563,24 @@ export const TelegramBotTab: React.FC<TelegramBotTabProps> = ({
       </div>
 
       {/* 24/7 Reliability & Webhook Card */}
-      <div className="p-6 rounded-2xl bg-white border border-slate-200 shadow-sm space-y-5">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+      <div className="p-6 rounded-2xl bg-white dark:bg-slate-900/85 border border-slate-200 dark:border-slate-700/80 shadow-sm space-y-5 apple-glass">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100 dark:border-slate-800">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center flex-shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/70 text-blue-600 dark:text-blue-400 flex items-center justify-center flex-shrink-0">
               <Globe className="w-5 h-5" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-slate-900">Botni 24/7 Doimiy Ishlatish va Webhook Sozlamasi</h3>
+              <div className="flex items-center gap-2 flex-wrap">
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">Botni 24/7 Doimiy Ishlatish va Webhook Sozlamasi</h3>
                 <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
                   webhookInfo?.url 
-                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300' 
-                    : 'bg-blue-100 text-blue-800 border border-blue-300'
+                    ? 'bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/60' 
+                    : 'bg-blue-100 dark:bg-blue-950/80 text-blue-800 dark:text-blue-300 border border-blue-300 dark:border-blue-700/60'
                 }`}>
                   {webhookInfo?.url ? '🟢 Webhook Faol (24/7)' : '🔵 Long Polling Faol'}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 mt-0.5">
+              <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                 Telegram serverlari to'g'ridan-to'g'ri saytga xabarlarni uzatishi uchun Webhook URL ulanishi mumkin
               </p>
             </div>
@@ -589,7 +589,7 @@ export const TelegramBotTab: React.FC<TelegramBotTabProps> = ({
           <button
             type="button"
             onClick={fetchWebhookInfo}
-            className="px-3 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50 text-xs font-semibold text-slate-700 flex items-center gap-1.5 cursor-pointer w-fit"
+            className="px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5 cursor-pointer w-fit"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Tekshirish</span>
@@ -598,36 +598,36 @@ export const TelegramBotTab: React.FC<TelegramBotTabProps> = ({
 
         {/* Current status display */}
         {webhookInfo && (
-          <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs space-y-2.5">
-            <div className="flex items-center justify-between">
-              <span className="text-slate-600 font-medium">Hozirgi Ishlash Rejimi:</span>
-              <span className="font-semibold px-2.5 py-0.5 rounded-full text-[11px] inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-800 border border-emerald-300">
+          <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/70 border border-slate-200 dark:border-slate-700/80 text-xs space-y-2.5">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-slate-600 dark:text-slate-300 font-medium">Hozirgi Ishlash Rejimi:</span>
+              <span className="font-semibold px-2.5 py-0.5 rounded-full text-[11px] inline-flex items-center gap-1.5 bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/60">
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
                 {webhookInfo.url ? "Webhook rejimi faol" : "Standart Long-Polling (Real-vaqtda faol)"}
               </span>
             </div>
 
-            <div className="flex items-center justify-between">
-              <span className="text-slate-500 font-medium">Telegram Webhook Manzili:</span>
-              <span className="font-mono text-slate-800 font-semibold truncate max-w-md">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <span className="text-slate-500 dark:text-slate-400 font-medium">Telegram Webhook Manzili:</span>
+              <span className="font-mono text-slate-800 dark:text-slate-200 font-semibold truncate max-w-md">
                 {webhookInfo.url || "O'rnatilmagan (To'g'ridan-to'g'ri so'rovlar qabul qilinmoqda)"}
               </span>
             </div>
 
             {webhookInfo.pending_update_count !== undefined && (
               <div className="flex items-center justify-between">
-                <span className="text-slate-500 font-medium">Kutilayotgan xabarlar (Queue):</span>
-                <span className="font-mono text-slate-700 font-semibold">{webhookInfo.pending_update_count} ta</span>
+                <span className="text-slate-500 dark:text-slate-400 font-medium">Kutilayotgan xabarlar (Queue):</span>
+                <span className="font-mono text-slate-700 dark:text-slate-200 font-semibold">{webhookInfo.pending_update_count} ta</span>
               </div>
             )}
 
             {webhookInfo.last_error_message && (
-              <div className="p-2.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-700 text-xs flex items-start gap-2">
-                <AlertTriangle className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />
+              <div className="p-2.5 rounded-lg bg-rose-50 dark:bg-rose-950/70 border border-rose-200 dark:border-rose-700/60 text-rose-700 dark:text-rose-300 text-xs flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 flex-shrink-0 mt-0.5" />
                 <div>
                   <b className="block">Telegramdan qaytgan xatolik:</b>
                   <span>{webhookInfo.last_error_message}</span>
-                  <p className="mt-1 text-[11px] text-rose-600">
+                  <p className="mt-1 text-[11px] text-rose-600 dark:text-rose-400">
                     Buni tuzatish uchun pastdagi "Webhookni tozalash (Long-Polling rejimiga qaytish)" tugmasini bosing.
                   </p>
                 </div>
@@ -638,7 +638,7 @@ export const TelegramBotTab: React.FC<TelegramBotTabProps> = ({
 
         {/* Webhook URL input and buttons */}
         <div className="space-y-3">
-          <label className="block text-xs font-bold text-slate-700">
+          <label className="block text-xs font-bold text-slate-700 dark:text-slate-200">
             Webhook URL (HTTPS manzil):
           </label>
           <div className="flex flex-col sm:flex-row gap-2.5">
@@ -647,7 +647,7 @@ export const TelegramBotTab: React.FC<TelegramBotTabProps> = ({
               value={webhookInputUrl}
               onChange={(e) => setWebhookInputUrl(e.target.value)}
               placeholder="https://sizning-saytingiz.com/api/telegram/webhook"
-              className="flex-1 px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono text-slate-900 focus:outline-none focus:bg-white focus:border-blue-600"
+              className="flex-1 px-3.5 py-2.5 bg-slate-50 dark:bg-slate-950/75 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-mono text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-blue-600"
             />
             <button
               type="button"
@@ -662,75 +662,75 @@ export const TelegramBotTab: React.FC<TelegramBotTabProps> = ({
               type="button"
               disabled={isUpdatingWebhook}
               onClick={handleDeleteWebhook}
-              className="px-3.5 py-2.5 rounded-xl border border-rose-300 hover:bg-rose-50 text-rose-700 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-white"
+              className="px-3.5 py-2.5 rounded-xl border border-rose-300 dark:border-rose-700/70 hover:bg-rose-50 dark:hover:bg-rose-950/60 text-rose-700 dark:text-rose-300 text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer bg-white dark:bg-slate-900"
               title="Webhookni tozalab standart Long-Polling rejimiga o'tish"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Webhookni tozalash (Tavsiya etiladi)</span>
             </button>
           </div>
-          <p className="text-[11px] text-slate-500">
+          <p className="text-[11px] text-slate-500 dark:text-slate-400">
             💡 <strong>Eslatma:</strong> Telegram bot 2 xil rejimda ishlashi mumkin: <strong>Long-Polling</strong> (server Telegramdan so'rab oladi, 100% kafolatlangan va tashqi URL talab qilmaydi) va <strong>Webhook</strong> (Telegram saytga to'g'ridan-to'g'ri yuboradi).
           </p>
 
           {/* Webhook and URL Explainer Card */}
-          <div className="p-3.5 bg-slate-100/90 rounded-xl border border-slate-300 text-xs space-y-2">
-            <div className="font-bold text-slate-800 flex items-center gap-1.5">
-              <Globe className="w-4 h-4 text-blue-600" />
+          <div className="p-3.5 bg-slate-100/90 dark:bg-slate-950/75 rounded-xl border border-slate-300 dark:border-slate-700/80 text-xs space-y-2">
+            <div className="font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+              <Globe className="w-4 h-4 text-blue-600 dark:text-blue-400" />
               <span>Webhook havolasi nima va nima uchun kerak?</span>
             </div>
-            <p className="text-slate-600 text-[11px] leading-relaxed">
+            <p className="text-slate-600 dark:text-slate-300 text-[11px] leading-relaxed">
               • <strong>Bu URL nima?</strong> Yuqoridagi havola (<code>/api/telegram/webhook</code>) Telegram serverlari foydalanuvchilar botga yozganda xabarlarni saytingizga yetkazib berishi uchun mo'ljallangan eshikdir. Brauzerda unga kirsangiz, u botning hozirgi holati to'g'risida ma'lumot beradi.
             </p>
-            <p className="text-slate-600 text-[11px] leading-relaxed">
+            <p className="text-slate-600 dark:text-slate-300 text-[11px] leading-relaxed">
               • <strong>Webhookni ulashni bossa nima bo'ladi?</strong> Tizim Telegramga: "Mening yangi xabarlarimni shu havola orqali jo'nat" deydi. Agar sayt test (preview) muhitida bo'lsa, tashqi Telegram serveri ba'zida unga ulanolmay qolishi mumkin. 
             </p>
-            <p className="text-slate-700 text-[11px] leading-relaxed font-medium bg-emerald-50 p-2 rounded-lg border border-emerald-200 text-emerald-900">
+            <p className="text-[11px] leading-relaxed font-medium bg-emerald-50 dark:bg-emerald-950/70 p-2 rounded-lg border border-emerald-200 dark:border-emerald-700/60 text-emerald-900 dark:text-emerald-200">
               ✅ <strong>Tavsiya:</strong> Agar bot ishlamasa yoki Webhookda xatolik ko'rsatsa, <strong>"Webhookni tozalash (Tavsiya etiladi)"</strong> tugmasini bosing! Shunda bot to'g'ridan-to'g'ri o'zi Telegram bilan bog'lanib, hech qanday xatoliksiz 24/7 xabarlarni qabul qila boshlaydi.
             </p>
           </div>
         </div>
 
         {/* 24/7 Master Guide & FAQ */}
-        <div className="p-4 rounded-xl bg-blue-50/70 border border-blue-200 space-y-3 text-xs text-blue-950">
-          <div className="font-bold flex items-center gap-1.5 text-blue-900 text-sm">
-            <Sparkles className="w-4 h-4 text-blue-600" />
+        <div className="p-4 rounded-xl bg-blue-50/70 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 space-y-3 text-xs text-blue-950 dark:text-blue-100">
+          <div className="font-bold flex items-center gap-1.5 text-blue-900 dark:text-blue-300 text-sm">
+            <Sparkles className="w-4 h-4 text-blue-600 dark:text-blue-400" />
             <span>Bot ishlashi va 24/7 doimiy uzluksizlik bo'yicha muhim savol-javoblar:</span>
           </div>
 
-          <div className="space-y-2 text-[11px] text-slate-700 leading-relaxed">
-            <div className="p-3 bg-white rounded-lg border border-blue-100 shadow-2xs space-y-1">
-              <p className="font-bold text-slate-900 flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+          <div className="space-y-2 text-[11px] text-slate-700 dark:text-slate-300 leading-relaxed">
+            <div className="p-3 bg-white dark:bg-slate-900/90 rounded-lg border border-blue-100 dark:border-slate-700/80 shadow-2xs space-y-1">
+              <p className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 1. Nega saytda 7 ta o'quvchi qilganingizda botda 2-3 ta deb kechikkan edi va bu qanday tuzatildi?
               </p>
-              <p className="text-slate-600">
+              <p className="text-slate-600 dark:text-slate-300">
                 <b>Sababi:</b> Avvalgi versiyada Telegram bot ma'lumotlarni faqat admin/ustoz brauzer sahifasini ochib turgandagina qabul qilardi. Agar brauzer yopilsa yoki internet sekin bo'lsa, server eski xotirada qolib ketardi.<br />
                 <b>Yechim:</b> Hozir Node.js backend to'g'ridan-to'g'ri Firebase Firestore bazasiga jonli (real-time <code>onSnapshot</code>) ulandi! Saytda 7 ta o'quvchini tasdiqlashingiz bilan <b>0 soniya ichida</b> bot ham 7 ta (100%) deb ko'rsatadi. Ustoz botda "🔄 Yangilash"ni bossa ham ma'lumot to'g'ridan-to'g'ri markaziy Firestore bazasidan yangilanadi.
               </p>
             </div>
 
-            <div className="p-3 bg-white rounded-lg border border-blue-100 shadow-2xs space-y-1">
-              <p className="font-bold text-slate-900 flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+            <div className="p-3 bg-white dark:bg-slate-900/90 rounded-lg border border-blue-100 dark:border-slate-700/80 shadow-2xs space-y-1">
+              <p className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 2. Nega Webhook va Long-Polling birga ulanganda bot o'chib qolgan edi?
               </p>
-              <p className="text-slate-600">
+              <p className="text-slate-600 dark:text-slate-300">
                 Telegram Bot API qoidasiga binoan, bir vaqtning o'zida Webhook hamda Long-Polling ishlay olmaydi. Webhook ulanganda Telegram Long-Pollingga <b>409 Conflict</b> xatosi qaytaradi va bot so'rovlarni olmay qo'yadi. Hozir tizimga avtomatik himoya qo'shildi: Long-Polling yoqilganda barcha eski Webhooklar tozalanadi, 409 xatosi chiqqanda esa o'zi avtomatik tozalab qayta ishga tushadi.
               </p>
             </div>
 
-            <div className="p-3 bg-white rounded-lg border border-blue-100 shadow-2xs space-y-1">
-              <p className="font-bold text-slate-900 flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+            <div className="p-3 bg-white dark:bg-slate-900/90 rounded-lg border border-blue-100 dark:border-slate-700/80 shadow-2xs space-y-1">
+              <p className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 3. Nega chatni ochganda bot yana ishlab qoladi, kompyuter yopilganda o'chadi? (24/7 yechim)
               </p>
-              <p className="text-slate-600">
+              <p className="text-slate-600 dark:text-slate-300">
                 Google AI Studio muhiti test va ishlab chiqish uchun mo'ljallangan konteyner bo'lib, chatda harakat to'xtasa yoki brauzer yopilsa serverni resurs tejash uchun uyqu (sleep) rejimiga o'tkazadi. Chatni ochishingiz bilan konteyner uyg'onadi va bot yana javob beradi.<br />
                 <b>Botni kompyuteringiz yopiq paytda ham 24/7 uzluksiz ishlatish uchun:</b><br />
-                • <b>1-usul (Bepul 24/7 Bulut):</b> Loyihangiz GitHub-da tayyor (<code>https://github.com/forcourseram-ai/Courseradan</code>). Uni bepul <a href="https://render.com" target="_blank" rel="noreferrer" className="text-blue-600 underline font-bold">Render.com</a> yoki <a href="https://railway.app" target="_blank" rel="noreferrer" className="text-blue-600 underline font-bold">Railway.app</a> ga "Web Service" qilib ulasangiz, 24/7 o'chmasdan ishlaydi.<br />
+                • <b>1-usul (Bepul 24/7 Bulut):</b> Loyihangiz GitHub-da tayyor (<code>https://github.com/forcourseram-ai/Courseradan</code>). Uni bepul <a href="https://render.com" target="_blank" rel="noreferrer" className="text-blue-600 dark:text-blue-400 underline font-bold">Render.com</a> yoki <a href="https://railway.app" target="_blank" rel="noreferrer" className="text-blue-600 dark:text-blue-400 underline font-bold">Railway.app</a> ga "Web Service" qilib ulasangiz, 24/7 o'chmasdan ishlaydi.<br />
                 • <b>2-usul (VPS Serverda):</b> Serveringiz bo'lsa <code>pm2 start server.ts --name courseradan-bot</code> buyrug'i orqali fonda abadiy ishlatishingiz mumkin.<br />
-                • <b>3-usul (UptimeRobot):</b> Bepul <a href="https://uptimerobot.com" target="_blank" rel="noreferrer" className="text-blue-600 underline font-bold">UptimeRobot.com</a> orqali saytingiz manzilini (har 5 daqiqada) ping qilib qo'yilsa, server uxlab qolmaydi.
+                • <b>3-usul (UptimeRobot):</b> Bepul <a href="https://uptimerobot.com" target="_blank" rel="noreferrer" className="text-blue-600 dark:text-blue-400 underline font-bold">UptimeRobot.com</a> orqali saytingiz manzilini (har 5 daqiqada) ping qilib qo'yilsa, server uxlab qolmaydi.
               </p>
             </div>
           </div>

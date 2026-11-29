@@ -66,10 +66,10 @@ const formatCompactDateTime = (iso?: string) => {
 };
 
 const METHOD_LABELS: Record<PaymentMethod, { label: string; badgeClass: string }> = {
-  naqd: { label: '💵 Naqd', badgeClass: 'bg-emerald-50 text-emerald-800 border-emerald-200' },
-  karta: { label: '💳 Karta', badgeClass: 'bg-blue-50 text-blue-800 border-blue-200' },
-  otkazma: { label: "🏦 O'tkazma", badgeClass: 'bg-indigo-50 text-indigo-800 border-indigo-200' },
-  tekshirish: { label: '⚠️ Tekshirish kerak', badgeClass: 'bg-amber-50 text-amber-800 border-amber-300' },
+  naqd: { label: '💵 Naqd', badgeClass: 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-700/60' },
+  karta: { label: '💳 Karta', badgeClass: 'bg-blue-50 dark:bg-sky-950/70 text-blue-800 dark:text-sky-300 border-blue-200 dark:border-sky-700/60' },
+  otkazma: { label: "🏦 O'tkazma", badgeClass: 'bg-indigo-50 dark:bg-indigo-950/70 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-700/60' },
+  tekshirish: { label: '⚠️ Tekshirish kerak', badgeClass: 'bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border-amber-300 dark:border-amber-700/60' },
 };
 
 export const PaymentModal: React.FC<PaymentModalProps> = ({
@@ -302,38 +302,38 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in overflow-y-auto">
-      <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden border border-slate-300 my-6 flex flex-col max-h-[92vh]">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 dark:bg-slate-950/75 backdrop-blur-xs animate-fade-in overflow-y-auto">
+      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden border border-slate-300 dark:border-slate-700 my-6 flex flex-col max-h-[92vh]">
         
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50 flex-shrink-0">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80 flex-shrink-0">
           <div className="flex items-center gap-3">
             <div className={`w-10 h-10 rounded-xl border flex items-center justify-center flex-shrink-0 ${
               isUnverified
-                ? 'bg-amber-50 border-amber-300 text-amber-700'
-                : 'bg-blue-50 border-blue-200 text-blue-700'
+                ? 'bg-amber-50 dark:bg-amber-950/70 border-amber-300 dark:border-amber-700/60 text-amber-700 dark:text-amber-300'
+                : 'bg-blue-50 dark:bg-sky-950/70 border-blue-200 dark:border-sky-700/60 text-blue-700 dark:text-sky-300'
             }`}>
               {isUnverified ? <AlertTriangle className="w-5 h-5" /> : <CreditCard className="w-5 h-5" />}
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
-                <h3 className="text-base font-bold text-slate-900">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
                   To'lov va O'quvchilar Boshqaruvi
                 </h3>
                 {classGroup.paymentUnverified && (
-                  <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                  <span className="px-2 py-0.5 rounded-md text-[11px] font-bold bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-200 border border-amber-300 dark:border-amber-700/60">
                     ⚠️ Tekshirish kerak
                   </span>
                 )}
               </div>
-              <p className="text-xs text-slate-500">
-                <strong>{classGroup.name}</strong> sinfi — Sinf rahbari: <strong>{classGroup.teacherName}</strong>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                <strong className="text-slate-800 dark:text-slate-200">{classGroup.name}</strong> sinfi — Sinf rahbari: <strong className="text-slate-800 dark:text-slate-200">{classGroup.teacherName}</strong>
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-800 rounded-lg hover:bg-slate-200 transition-colors cursor-pointer"
+            className="p-1.5 text-slate-400 hover:text-slate-800 dark:hover:text-white rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
@@ -345,8 +345,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           {(trackPaidAmount > 0 || classGroup.lastPaymentAt) && (
             <div className={`p-3.5 rounded-xl border text-xs flex items-start gap-2.5 ${
               paymentTimeClues.latestStudentPaidAt || classGroup.lastPaymentAt || serverTimestamps?.updateTime
-                ? 'bg-blue-50/70 border-blue-200 text-blue-950'
-                : 'bg-amber-50/80 border-amber-200 text-amber-950'
+                ? 'bg-blue-50/70 dark:bg-sky-950/45 border-blue-200 dark:border-sky-700/60 text-blue-950 dark:text-sky-100'
+                : 'bg-amber-50/80 dark:bg-amber-950/45 border-amber-200 dark:border-amber-700/60 text-amber-950 dark:text-amber-100'
             }`}>
               <Clock className="w-4 h-4 mt-0.5 flex-shrink-0 opacity-80" />
               <div className="space-y-1.5 flex-1">
@@ -359,7 +359,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       {paymentTimeClues.latestStudentPaidAt && (
                         <>
                           O'quvchilar to'langan deb belgilangan vaqt:{' '}
-                          <strong className="font-mono bg-white px-1.5 py-0.5 rounded border border-blue-200">
+                          <strong className="font-mono bg-white dark:bg-slate-800 px-1.5 py-0.5 rounded border border-blue-200 dark:border-sky-700/60">
                             {formatShortDateTime(paymentTimeClues.earliestStudentPaidAt)}
                             {paymentTimeClues.earliestStudentPaidAt !== paymentTimeClues.latestStudentPaidAt
                               ? ` — ${formatShortDateTime(paymentTimeClues.latestStudentPaidAt)}`
@@ -371,7 +371,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       {classGroup.lastPaymentAt && (
                         <>
                           Oxirgi to'lov yangilanishi:{' '}
-                          <strong className="font-mono bg-white px-1.5 py-0.5 rounded border border-blue-200">
+                          <strong className="font-mono bg-white dark:bg-slate-800 px-1.5 py-0.5 rounded border border-blue-200 dark:border-sky-700/60">
                             {formatShortDateTime(classGroup.lastPaymentAt)}
                           </strong>.{' '}
                         </>
@@ -379,7 +379,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       {serverTimestamps?.updateTime && (
                         <>
                           Firebase serverida oxirgi saqlangan vaqt:{' '}
-                          <strong className="font-mono bg-white px-1.5 py-0.5 rounded border border-blue-200">
+                          <strong className="font-mono bg-white dark:bg-slate-800 px-1.5 py-0.5 rounded border border-blue-200 dark:border-sky-700/60">
                             {formatShortDateTime(serverTimestamps.updateTime)}
                           </strong>.{' '}
                         </>
@@ -398,7 +398,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       {serverTimestamps?.updateTime ? (
                         <>
                           Ushbu sinf ma'lumotlari (to'lov summasi ham shu hujjatda saqlanadi) Firebase bazasida oxirgi marta{' '}
-                          <strong className="font-mono bg-white px-1.5 py-0.5 rounded border border-blue-300 text-blue-950">
+                          <strong className="font-mono bg-white dark:bg-slate-800 px-1.5 py-0.5 rounded border border-blue-300 dark:border-sky-700/60 text-blue-950 dark:text-sky-200">
                             {formatShortDateTime(serverTimestamps.updateTime)}
                           </strong>{' '}
                           da yangilangan
@@ -423,9 +423,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                           setCopiedTeacherPrompt(true);
                           setTimeout(() => setCopiedTeacherPrompt(false), 3000);
                         }}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white hover:bg-blue-50 text-blue-800 border border-blue-200 text-[11px] font-semibold transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 hover:bg-blue-50 dark:hover:bg-slate-700 text-blue-800 dark:text-sky-300 border border-blue-200 dark:border-sky-700/60 text-[11px] font-semibold transition-colors cursor-pointer"
                       >
-                        {copiedTeacherPrompt ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                        {copiedTeacherPrompt ? <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3 h-3" />}
                         <span>{copiedTeacherPrompt ? "Xabar nusxalandi!" : "Ustozdan muloyim so'rash matnini nusxalash"}</span>
                       </button>
                     </div>
@@ -436,10 +436,10 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           )}
 
           {onOpenClassDateAudit && (
-            <div className="p-3 rounded-xl bg-indigo-50/80 border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div className="text-xs text-indigo-950">
+            <div className="p-3 rounded-xl bg-indigo-50/80 dark:bg-indigo-950/45 border border-indigo-200 dark:border-indigo-700/60 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="text-xs text-indigo-950 dark:text-indigo-100">
                 <strong className="block">📅 Qaysi o'quvchi qachon sertifikat olganini aniq tekshirish kerakmi?</strong>
-                <span className="text-[11px] text-indigo-800">
+                <span className="text-[11px] text-indigo-800 dark:text-indigo-300">
                   Har bir sertifikatning QR kodi tagidagi rasmiy sanani avtomatik o'qib, ustozga Telegram/PDF isbot tayyorlaydi.
                 </span>
               </div>
@@ -459,36 +459,36 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
           {/* Summary Matrix Cards */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-              <span className="text-[11px] text-slate-500 block mb-0.5">Jami o'quvchilar:</span>
-              <span className="text-lg font-bold text-slate-900">{classStudents.length} nafar</span>
-              <span className="text-[10px] text-slate-400 block">{pricePerStudent.toLocaleString()} so'm/dona</span>
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block mb-0.5">Jami o'quvchilar:</span>
+              <span className="text-lg font-bold text-slate-900 dark:text-white">{classStudents.length} nafar</span>
+              <span className="text-[10px] text-slate-400 dark:text-slate-500 block">{pricePerStudent.toLocaleString()} so'm/dona</span>
             </div>
 
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-              <span className="text-[11px] text-slate-500 block mb-0.5">Sertifikat olganlar:</span>
-              <span className="text-lg font-bold text-emerald-700">{certifiedCount} nafar</span>
-              <span className="text-[10px] text-slate-400 block">{certifiedCost.toLocaleString()} so'm</span>
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block mb-0.5">Sertifikat olganlar:</span>
+              <span className="text-lg font-bold text-emerald-700 dark:text-emerald-400">{certifiedCount} nafar</span>
+              <span className="text-[10px] text-slate-400 dark:text-slate-500 block">{certifiedCost.toLocaleString()} so'm</span>
             </div>
 
-            <div className="p-3 rounded-xl bg-slate-50 border border-slate-200">
-              <span className="text-[11px] text-slate-500 block mb-0.5">Sertifikatlar bo'yicha:</span>
-              <span className="text-lg font-bold text-slate-900">
+            <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <span className="text-[11px] text-slate-500 dark:text-slate-400 block mb-0.5">Sertifikatlar bo'yicha:</span>
+              <span className="text-lg font-bold text-slate-900 dark:text-white">
                 {certifiedCost.toLocaleString('uz-UZ')} so'm
               </span>
-              <span className="text-[10px] text-slate-400 block">
+              <span className="text-[10px] text-slate-400 dark:text-slate-500 block">
                 {certifiedCount > 0 ? "Faqat yuklangan sertifikatlar" : "Hali sertifikat yuklanmagan"}
               </span>
             </div>
 
             <div className={`p-3 rounded-xl border ${
               isUnverified
-                ? 'bg-amber-50 border-amber-300 text-amber-900'
+                ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-700/60 text-amber-900 dark:text-amber-200'
                 : certifiedCost === 0
-                ? 'bg-slate-50 border-slate-200 text-slate-700'
+                ? 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200'
                 : isFullyPaid 
-                ? 'bg-emerald-50 border-emerald-300 text-emerald-900' 
-                : 'bg-amber-50 border-amber-300 text-amber-900'
+                ? 'bg-emerald-50 dark:bg-emerald-950/60 border-emerald-300 dark:border-emerald-700/60 text-emerald-900 dark:text-emerald-200' 
+                : 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-700/60 text-amber-900 dark:text-amber-200'
             }`}>
               <span className="text-[11px] font-semibold block mb-0.5 opacity-80">
                 {isUnverified ? "Holat (Shubhali):" : certifiedCost === 0 ? "To'lov holati:" : isFullyPaid ? "Holat:" : "Qoldiq (Qarz):"}
@@ -509,12 +509,12 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           </div>
 
           {/* Payment Amount Input + Method & Verification Section */}
-          <div className="p-4 bg-slate-50/70 border border-slate-200 rounded-xl space-y-3.5">
+          <div className="p-4 bg-slate-50/70 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-xl space-y-3.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <label className="text-xs font-bold text-slate-800">
+              <label className="text-xs font-bold text-slate-800 dark:text-slate-200">
                 Sinfdan qabul qilingan to'lov summasi (so'mda):
               </label>
-              <label className="inline-flex items-center gap-1.5 text-xs text-blue-700 cursor-pointer select-none">
+              <label className="inline-flex items-center gap-1.5 text-xs text-blue-700 dark:text-sky-400 cursor-pointer select-none">
                 <input
                   type="checkbox"
                   checked={autoSyncAmount}
@@ -535,10 +535,10 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   const val = Math.max(0, Number(e.target.value));
                   setPaidInput(val);
                 }}
-                className="w-full pl-4 pr-16 py-2.5 bg-white border border-slate-300 rounded-xl text-slate-900 font-mono text-base font-bold focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full pl-4 pr-16 py-2.5 bg-white dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-mono text-base font-bold focus:outline-none focus:ring-2 focus:ring-blue-500"
                 required
               />
-              <span className="absolute right-4 top-3 text-xs text-slate-400 font-bold font-sans">
+              <span className="absolute right-4 top-3 text-xs text-slate-400 dark:text-slate-500 font-bold font-sans">
                 SO'M
               </span>
             </div>
@@ -552,7 +552,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                     setPaidInput(certifiedCost);
                     handleSelectCertifiedOnly();
                   }}
-                  className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-300 hover:bg-emerald-100 transition-colors cursor-pointer"
+                  className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 transition-colors cursor-pointer"
                 >
                   Sertifikat olganlar ({certifiedCost.toLocaleString()} so'm)
                 </button>
@@ -562,14 +562,14 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                     setPaidInput(potentialTotalCost);
                     handleSelectAll();
                   }}
-                  className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-blue-50 text-blue-800 border border-blue-200 hover:bg-blue-100 transition-colors cursor-pointer"
+                  className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-blue-50 dark:bg-sky-950/70 text-blue-800 dark:text-sky-300 border border-blue-200 dark:border-sky-700/60 hover:bg-blue-100 dark:hover:bg-sky-900/70 transition-colors cursor-pointer"
                 >
                   Oldindan hammasi ({potentialTotalCost.toLocaleString()} so'm)
                 </button>
                 <button
                   type="button"
                   onClick={() => setPaidInput(prev => prev + 50000)}
-                  className="px-2.5 py-1 text-xs font-medium rounded-lg bg-white text-slate-700 hover:bg-slate-100 transition-colors cursor-pointer border border-slate-200"
+                  className="px-2.5 py-1 text-xs font-medium rounded-lg bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 transition-colors cursor-pointer border border-slate-200 dark:border-slate-700"
                 >
                   +50 000 so'm
                 </button>
@@ -577,7 +577,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   <button
                     type="button"
                     onClick={handleResetToZero}
-                    className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 transition-colors cursor-pointer inline-flex items-center gap-1"
+                    className="px-2.5 py-1 text-xs font-semibold rounded-lg bg-rose-50 dark:bg-rose-950/70 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-700/60 hover:bg-rose-100 dark:hover:bg-rose-900/70 transition-colors cursor-pointer inline-flex items-center gap-1"
                     title="To'lovni 0 ga qaytarib, to'lanmagan holatga o'tkazish"
                   >
                     <RotateCcw className="w-3 h-3" />
@@ -588,8 +588,8 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
               {paidInput > 0 && pricePerStudent > 0 && (
                 <div className="flex items-center gap-2">
-                  <span className="text-[11px] text-slate-500 font-medium">
-                    ≈ <strong>{Math.floor(paidInput / pricePerStudent)} ta</strong> o'quvchi to'lovi
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium">
+                    ≈ <strong className="text-slate-700 dark:text-slate-200">{Math.floor(paidInput / pricePerStudent)} ta</strong> o'quvchi to'lovi
                   </span>
                   <button
                     type="button"
@@ -605,10 +605,10 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             </div>
 
             {/* Payment Method, Note & Doubtful/Unverified Flag */}
-            <div className="pt-2.5 border-t border-slate-200/80 space-y-2.5">
+            <div className="pt-2.5 border-t border-slate-200/80 dark:border-slate-700 space-y-2.5">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                <span className="text-xs font-bold text-slate-700">To'lov usuli va izoh:</span>
-                <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-1 rounded-lg cursor-pointer select-none hover:bg-amber-100/70 transition-colors">
+                <span className="text-xs font-bold text-slate-700 dark:text-slate-300">To'lov usuli va izoh:</span>
+                <label className="inline-flex items-center gap-1.5 text-xs font-semibold text-amber-800 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-700/60 px-2.5 py-1 rounded-lg cursor-pointer select-none hover:bg-amber-100/70 dark:hover:bg-amber-900/60 transition-colors">
                   <input
                     type="checkbox"
                     checked={isUnverified}
@@ -623,7 +623,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                     }}
                     className="rounded text-amber-600 focus:ring-amber-500 cursor-pointer"
                   />
-                  <ShieldAlert className="w-3.5 h-3.5 text-amber-700" />
+                  <ShieldAlert className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
                   <span>Shubhali / Tekshirish kerak (esda yo'q)</span>
                 </label>
               </div>
@@ -635,7 +635,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     paymentMethod === 'naqd' && !isUnverified
                       ? 'bg-emerald-600 text-white border-emerald-600'
-                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                      : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
                   }`}
                 >
                   <Banknote className="w-3.5 h-3.5" />
@@ -647,7 +647,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     paymentMethod === 'karta' && !isUnverified
                       ? 'bg-blue-600 text-white border-blue-600'
-                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                      : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
                   }`}
                 >
                   <CreditCard className="w-3.5 h-3.5" />
@@ -659,7 +659,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     paymentMethod === 'otkazma' && !isUnverified
                       ? 'bg-indigo-600 text-white border-indigo-600'
-                      : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-100'
+                      : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-700'
                   }`}
                 >
                   <Building2 className="w-3.5 h-3.5" />
@@ -671,7 +671,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                   className={`px-2.5 py-1.5 rounded-lg text-xs font-semibold border flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     isUnverified || paymentMethod === 'tekshirish'
                       ? 'bg-amber-600 text-white border-amber-600'
-                      : 'bg-white text-amber-800 border-amber-200 hover:bg-amber-50'
+                      : 'bg-white dark:bg-slate-800 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-700/60 hover:bg-amber-50 dark:hover:bg-amber-950/60'
                   }`}
                 >
                   <AlertTriangle className="w-3.5 h-3.5" />
@@ -685,29 +685,29 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 onChange={e => setPaymentNote(e.target.value)}
                 placeholder="Izoh (masalan: Ustozdan chek so'raldi, yoki Click orqali soat 14:30 da tashladi)"
                 maxLength={180}
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-lg text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full px-3 py-2 bg-white dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-100 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
           </div>
 
           {/* Payment History (Audit Log) Collapsible Panel */}
-          <div className="border border-slate-200 rounded-xl overflow-hidden bg-white">
+          <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden bg-white dark:bg-slate-900">
             <button
               type="button"
               onClick={() => setShowHistory(prev => !prev)}
-              className="w-full px-4 py-2.5 bg-slate-50 hover:bg-slate-100 flex items-center justify-between text-xs font-bold text-slate-800 transition-colors cursor-pointer"
+              className="w-full px-4 py-2.5 bg-slate-50 dark:bg-slate-800/70 hover:bg-slate-100 dark:hover:bg-slate-800 flex items-center justify-between text-xs font-bold text-slate-800 dark:text-slate-200 transition-colors cursor-pointer"
             >
               <span className="flex items-center gap-2">
-                <History className="w-4 h-4 text-slate-600" />
+                <History className="w-4 h-4 text-slate-600 dark:text-slate-400" />
                 <span>To'lovlar tarixi / Audit jurnali ({trackHistory.length} ta yozuv)</span>
               </span>
-              {showHistory ? <ChevronUp className="w-4 h-4 text-slate-500" /> : <ChevronDown className="w-4 h-4 text-slate-500" />}
+              {showHistory ? <ChevronUp className="w-4 h-4 text-slate-500 dark:text-slate-400" /> : <ChevronDown className="w-4 h-4 text-slate-500 dark:text-slate-400" />}
             </button>
 
             {showHistory && (
-              <div className="divide-y divide-slate-100 max-h-48 overflow-y-auto bg-white">
+              <div className="divide-y divide-slate-100 dark:divide-slate-800 max-h-48 overflow-y-auto bg-white dark:bg-slate-900">
                 {trackHistory.length === 0 ? (
-                  <div className="p-4 text-center text-xs text-slate-500">
+                  <div className="p-4 text-center text-xs text-slate-500 dark:text-slate-400">
                     Hozircha saqlangan to'lov o'zgarishlari tarixi yo'q. Bundan keyingi har bir to'lov saqlanishi sana, vaqt, usul va izoh bilan shu yerda yozilib boradi.
                   </div>
                 ) : (
@@ -717,28 +717,28 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       <div key={entry.id} className="px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5 text-xs">
                         <div className="space-y-0.5">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <span className="font-mono text-[11px] font-semibold text-slate-600">
+                            <span className="font-mono text-[11px] font-semibold text-slate-600 dark:text-slate-400">
                               {formatShortDateTime(entry.date)}
                             </span>
                             <span className={`px-1.5 py-0.5 rounded text-[10px] font-semibold border ${meta.badgeClass}`}>
                               {meta.label}
                             </span>
                             {entry.unverified && (
-                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">
+                              <span className="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-950/80 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-700/60">
                                 Shubhali
                               </span>
                             )}
                           </div>
                           {entry.note && (
-                            <p className="text-[11px] text-slate-600">{entry.note}</p>
+                            <p className="text-[11px] text-slate-600 dark:text-slate-300">{entry.note}</p>
                           )}
                         </div>
                         <div className="text-right font-mono flex-shrink-0">
-                          <div className="font-bold text-slate-900">
+                          <div className="font-bold text-slate-900 dark:text-white">
                             {entry.previousAmount.toLocaleString('uz-UZ')} → {entry.newAmount.toLocaleString('uz-UZ')} so'm
                           </div>
                           <div className={`text-[10px] font-semibold ${
-                            entry.delta > 0 ? 'text-emerald-700' : entry.delta < 0 ? 'text-rose-700' : 'text-slate-500'
+                            entry.delta > 0 ? 'text-emerald-700 dark:text-emerald-400' : entry.delta < 0 ? 'text-rose-700 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'
                           }`}>
                             {entry.delta > 0 ? `+${entry.delta.toLocaleString('uz-UZ')}` : entry.delta.toLocaleString('uz-UZ')} so'm ({entry.paidStudentCount} nafar)
                           </div>
@@ -755,21 +755,21 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           <div className="space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div>
-                <h4 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                  <Users className="w-4 h-4 text-blue-600" />
+                <h4 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <Users className="w-4 h-4 text-blue-600 dark:text-sky-400" />
                   <span>O'quvchilar ro'yxati va individual to'lovlar</span>
                 </h4>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Pulini bergan o'quvchilarga galochka (✅) qo'ying — to'langan vaqti ham alohida saqlanadi.
                 </p>
               </div>
 
               <div className="flex items-center gap-2">
-                <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200">
+                <span className="text-xs font-bold px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/60">
                   To'langan: {selectedPaidIds.size} / {classStudents.length} ta
                 </span>
                 {paidInput > 0 && Math.floor(paidInput / pricePerStudent) !== selectedPaidIds.size && (
-                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-amber-50 text-amber-800 border border-amber-200">
+                  <span className="text-[11px] font-semibold px-2 py-0.5 rounded-lg bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-700/60">
                     Summa bo'yicha: {Math.floor(paidInput / pricePerStudent)} ta
                   </span>
                 )}
@@ -777,14 +777,14 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             </div>
 
             {/* Filter buttons: All, Paid, Unpaid, Certified */}
-            <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 pb-2">
+            <div className="flex flex-wrap items-center gap-1.5 border-b border-slate-200 dark:border-slate-700 pb-2">
               <button
                 type="button"
                 onClick={() => setStatusFilter('all')}
                 className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   statusFilter === 'all'
-                    ? 'bg-slate-900 text-white'
-                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                    ? 'bg-slate-900 dark:bg-sky-600 text-white'
+                    : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700'
                 }`}
               >
                 Barchasi ({classStudents.length})
@@ -795,7 +795,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   statusFilter === 'paid'
                     ? 'bg-emerald-600 text-white'
-                    : 'bg-emerald-50 text-emerald-800 hover:bg-emerald-100 border border-emerald-200'
+                    : 'bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 border border-emerald-200 dark:border-emerald-700/60'
                 }`}
               >
                 To'langanlar ({selectedPaidIds.size})
@@ -806,7 +806,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   statusFilter === 'unpaid'
                     ? 'bg-amber-600 text-white'
-                    : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border border-amber-200'
+                    : 'bg-amber-50 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 hover:bg-amber-100 dark:hover:bg-amber-900/70 border border-amber-200 dark:border-amber-700/60'
                 }`}
               >
                 To'lamaganlar ({classStudents.length - selectedPaidIds.size})
@@ -817,7 +817,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 className={`px-3 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                   statusFilter === 'certified'
                     ? 'bg-blue-600 text-white'
-                    : 'bg-blue-50 text-blue-800 hover:bg-blue-100 border border-blue-200'
+                    : 'bg-blue-50 dark:bg-sky-950/70 text-blue-800 dark:text-sky-300 hover:bg-blue-100 dark:hover:bg-sky-900/70 border border-blue-200 dark:border-sky-700/60'
                 }`}
               >
                 Sertifikatlilar ({certifiedCount})
@@ -827,13 +827,13 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             {/* Controls: Search and Quick Selection */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-1">
               <div className="relative flex-1 max-w-xs">
-                <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400" />
+                <Search className="w-3.5 h-3.5 absolute left-3 top-2.5 text-slate-400 dark:text-slate-500" />
                 <input
                   type="text"
                   placeholder="O'quvchi ismini qidirish..."
                   value={studentSearch}
                   onChange={e => setStudentSearch(e.target.value)}
-                  className="w-full pl-8 pr-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:bg-white focus:ring-1 focus:ring-blue-500"
+                  className="w-full pl-8 pr-3 py-1.5 bg-slate-50 dark:bg-slate-950/75 border border-slate-300 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:ring-1 focus:ring-blue-500"
                 />
               </div>
 
@@ -841,21 +841,21 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                 <button
                   type="button"
                   onClick={handleSelectAll}
-                  className="px-2.5 py-1 text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-md font-medium transition-colors cursor-pointer"
+                  className="px-2.5 py-1 text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md font-medium transition-colors cursor-pointer"
                 >
                   Barchasini belgilash
                 </button>
                 <button
                   type="button"
                   onClick={handleSelectCertifiedOnly}
-                  className="px-2.5 py-1 text-emerald-800 bg-emerald-50 hover:bg-emerald-100 rounded-md font-medium transition-colors cursor-pointer border border-emerald-200"
+                  className="px-2.5 py-1 text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 rounded-md font-medium transition-colors cursor-pointer border border-emerald-200 dark:border-emerald-700/60"
                 >
                   Sertifikatlilarni ({certifiedCount})
                 </button>
                 <button
                   type="button"
                   onClick={handleClearAll}
-                  className="px-2.5 py-1 text-slate-500 hover:text-slate-800 bg-slate-100 hover:bg-slate-200 rounded-md font-medium transition-colors cursor-pointer"
+                  className="px-2.5 py-1 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-md font-medium transition-colors cursor-pointer"
                 >
                   Tozalash
                 </button>
@@ -863,9 +863,9 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
             </div>
 
             {/* Student Checkbox List */}
-            <div className="border border-slate-200 rounded-xl overflow-hidden max-h-60 overflow-y-auto divide-y divide-slate-100 shadow-inner bg-slate-50/30">
+            <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden max-h-60 overflow-y-auto divide-y divide-slate-100 dark:divide-slate-800 shadow-inner bg-slate-50/30 dark:bg-slate-950/40">
               {filteredStudents.length === 0 ? (
-                <div className="p-6 text-center text-xs text-slate-400">
+                <div className="p-6 text-center text-xs text-slate-400 dark:text-slate-500">
                   O'quvchilar topilmadi
                 </div>
               ) : (
@@ -881,27 +881,27 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                       onClick={() => handleToggleStudent(st.id)}
                       className={`px-3.5 py-2.5 flex items-center justify-between transition-colors cursor-pointer select-none ${
                         isChecked 
-                          ? 'bg-emerald-50/70 hover:bg-emerald-50' 
-                          : 'hover:bg-slate-100/70 bg-white'
+                          ? 'bg-emerald-50/70 dark:bg-emerald-950/40 hover:bg-emerald-50 dark:hover:bg-emerald-950/60' 
+                          : 'hover:bg-slate-100/70 dark:hover:bg-slate-800/70 bg-white dark:bg-slate-900'
                       }`}
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="text-emerald-600 flex-shrink-0">
+                        <div className="text-emerald-600 dark:text-emerald-400 flex-shrink-0">
                           {isChecked ? (
-                            <CheckSquare className="w-4 h-4 text-emerald-600" />
+                            <CheckSquare className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                           ) : (
-                            <Square className="w-4 h-4 text-slate-300" />
+                            <Square className="w-4 h-4 text-slate-300 dark:text-slate-600" />
                           )}
                         </div>
 
                         <div className="min-w-0">
-                          <span className={`text-xs font-semibold block truncate ${isChecked ? 'text-emerald-950 font-bold' : 'text-slate-800'}`}>
+                          <span className={`text-xs font-semibold block truncate ${isChecked ? 'text-emerald-950 dark:text-emerald-200 font-bold' : 'text-slate-800 dark:text-slate-200'}`}>
                             {idx + 1}. {st.fullName}
                           </span>
-                          <div className="flex items-center gap-2 text-[10px] text-slate-400 font-mono">
+                          <div className="flex items-center gap-2 text-[10px] text-slate-400 dark:text-slate-500 font-mono">
                             <span>{st.passportOrId || "Hujjat raqamisiz"}</span>
                             {paidTime && (
-                              <span className="text-blue-600 font-semibold">• {paidTime}</span>
+                              <span className="text-blue-600 dark:text-sky-400 font-semibold">• {paidTime}</span>
                             )}
                           </div>
                         </div>
@@ -909,15 +909,15 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
 
                       <div className="flex items-center gap-2 flex-shrink-0">
                         {isCert ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/60">
                             ✅ Sertifikat bor
                           </span>
                         ) : td.hasError || td.status === 'error' ? (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-700/60">
                             ⚠️ Xatolik
                           </span>
                         ) : (
-                          <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
+                          <span className="px-2 py-0.5 rounded text-[10px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                             ⏳ Jarayonda
                           </span>
                         )}
@@ -925,7 +925,7 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
                         <span className={`px-2 py-0.5 rounded text-[11px] font-bold font-mono ${
                           isChecked 
                             ? 'bg-emerald-600 text-white' 
-                            : 'bg-slate-100 text-slate-500'
+                            : 'bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400'
                         }`}>
                           {isChecked ? "To'landi" : "To'lanmagan"}
                         </span>
@@ -938,16 +938,16 @@ export const PaymentModal: React.FC<PaymentModalProps> = ({
           </div>
 
           {/* Action buttons */}
-          <div className="flex items-center justify-between pt-3 border-t border-slate-200">
-            <div className="text-xs text-slate-500">
-              Belgilandi: <strong className="text-slate-800">{selectedPaidIds.size} ta</strong> o'quvchi
+          <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-700">
+            <div className="text-xs text-slate-500 dark:text-slate-400">
+              Belgilandi: <strong className="text-slate-800 dark:text-white">{selectedPaidIds.size} ta</strong> o'quvchi
             </div>
 
             <div className="flex items-center gap-2.5">
               <button
                 type="button"
                 onClick={onClose}
-                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 Bekor qilish
               </button>

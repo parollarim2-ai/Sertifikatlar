@@ -333,19 +333,19 @@ export const AiLeadersAutomationModal: React.FC<AiLeadersAutomationModalProps> =
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in overflow-y-auto">
-      <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden my-6 border border-slate-300">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-xs animate-fade-in overflow-y-auto">
+      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden my-6 border border-slate-300 dark:border-slate-700">
         
         {/* Floating Quick Copied Toast */}
         {quickCopied && (
-          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 bg-slate-900/90 backdrop-blur-md text-white rounded-xl text-xs font-semibold shadow-xl flex items-center gap-1.5 animate-scale-up">
+          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 bg-slate-900/90 backdrop-blur-md text-white rounded-xl text-xs font-semibold shadow-xl flex items-center gap-1.5 animate-scale-up border border-slate-700">
             <Check className="w-3.5 h-3.5 text-emerald-400" />
             <span>{quickCopied} nusxalandi!</span>
           </div>
         )}
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-gradient-to-r from-blue-900 via-indigo-900 to-slate-900 text-white">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-blue-500/20 border border-blue-400/40 text-blue-300 flex items-center justify-center flex-shrink-0">
               <Zap className="w-5 h-5 fill-amber-300 text-amber-300" />
@@ -375,8 +375,8 @@ export const AiLeadersAutomationModal: React.FC<AiLeadersAutomationModalProps> =
         <div className="p-6 space-y-5 max-h-[82vh] overflow-y-auto">
           
           {/* Step 1: Document Type Choice */}
-          <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
-            <label className="text-xs font-bold uppercase tracking-wider text-slate-700 block">
+          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3">
+            <label className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-200 block">
               1. Bu o'quvchi Pasport egasimi yoki Guvohnoma (Metrika)?
             </label>
             <div className="grid grid-cols-2 gap-3">
@@ -385,15 +385,15 @@ export const AiLeadersAutomationModal: React.FC<AiLeadersAutomationModalProps> =
                 onClick={() => setDocType('metrika')}
                 className={`p-3 rounded-xl border-2 text-left font-semibold transition-all flex items-center justify-between cursor-pointer ${
                   docType === 'metrika'
-                    ? 'border-blue-600 bg-blue-50 text-blue-900 shadow-xs'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                    ? 'border-blue-600 dark:border-blue-500 bg-blue-50 dark:bg-blue-950/60 text-blue-900 dark:text-blue-100 shadow-xs'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 <div>
                   <div className="text-xs font-bold">👶 Guvohnoma (Metrika)</div>
-                  <div className="text-[11px] text-slate-500 font-normal mt-0.5">I-FR seriya va 7 ta raqam</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 font-normal mt-0.5">I-FR seriya va 7 ta raqam</div>
                 </div>
-                {docType === 'metrika' && <Check className="w-4 h-4 text-blue-600" />}
+                {docType === 'metrika' && <Check className="w-4 h-4 text-blue-600 dark:text-blue-400" />}
               </button>
 
               <button
@@ -401,56 +401,56 @@ export const AiLeadersAutomationModal: React.FC<AiLeadersAutomationModalProps> =
                 onClick={() => setDocType('passport')}
                 className={`p-3 rounded-xl border-2 text-left font-semibold transition-all flex items-center justify-between cursor-pointer ${
                   docType === 'passport'
-                    ? 'border-blue-600 bg-blue-50 text-blue-900 shadow-xs'
-                    : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                    ? 'border-blue-600 dark:border-blue-500 bg-blue-50 dark:bg-blue-950/60 text-blue-900 dark:text-blue-100 shadow-xs'
+                    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
                 }`}
               >
                 <div>
                   <div className="text-xs font-bold">🪪 Pasport / ID-karta</div>
-                  <div className="text-[11px] text-slate-500 font-normal mt-0.5">AA/AB seriya va 7 ta raqam</div>
+                  <div className="text-[11px] text-slate-500 dark:text-slate-400 font-normal mt-0.5">AA/AB seriya va 7 ta raqam</div>
                 </div>
-                {docType === 'passport' && <Check className="w-4 h-4 text-blue-600" />}
+                {docType === 'passport' && <Check className="w-4 h-4 text-blue-600 dark:text-blue-400" />}
               </button>
             </div>
           </div>
 
           {/* Auto-extracted Values Review */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-            <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-              <span className="text-[10px] text-slate-500 uppercase font-bold block">Seriya:</span>
-              <span className="font-mono font-bold text-slate-900 text-sm">{series}</span>
+            <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-bold block">Seriya:</span>
+              <span className="font-mono font-bold text-slate-900 dark:text-white text-sm">{series}</span>
             </div>
-            <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-              <span className="text-[10px] text-slate-500 uppercase font-bold block">7-talik Raqam:</span>
-              <span className="font-mono font-bold text-slate-900 text-sm">{digits || '—'}</span>
+            <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-bold block">7-talik Raqam:</span>
+              <span className="font-mono font-bold text-slate-900 dark:text-white text-sm">{digits || '—'}</span>
             </div>
-            <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-              <span className="text-[10px] text-slate-500 uppercase font-bold block">Tug'ilgan sana:</span>
-              <span className="font-bold text-slate-900">{student.birthDate || 'Kiritilmagan'}</span>
+            <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-bold block">Tug'ilgan sana:</span>
+              <span className="font-bold text-slate-900 dark:text-white">{student.birthDate || 'Kiritilmagan'}</span>
             </div>
-            <div className="p-2.5 rounded-lg bg-slate-50 border border-slate-200">
-              <span className="text-[10px] text-slate-500 uppercase font-bold block">Faoliyat turi:</span>
-              <span className="font-bold text-blue-700">1. Maktab</span>
+            <div className="p-2.5 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 uppercase font-bold block">Faoliyat turi:</span>
+              <span className="font-bold text-blue-700 dark:text-blue-400">1. Maktab</span>
             </div>
           </div>
 
           {/* Contact and credentials */}
-          <div className="p-4 rounded-xl bg-blue-50/70 border border-blue-200 space-y-3 text-xs">
-            <div className="font-bold text-blue-950 flex items-center justify-between">
+          <div className="p-4 rounded-xl bg-blue-50/70 dark:bg-blue-950/35 border border-blue-200 dark:border-blue-800/60 space-y-3 text-xs">
+            <div className="font-bold text-blue-950 dark:text-blue-100 flex items-center justify-between">
               <span>Biriktirilgan Ma'lumotlar (Saytga kiritiladi):</span>
-              <span className="text-[10px] font-normal text-blue-700">Tahrirlash mumkin</span>
+              <span className="text-[10px] font-normal text-blue-700 dark:text-blue-300">Tahrirlash mumkin</span>
             </div>
 
             {/* Editable Gmail Input with Base Inbox Indicator */}
-            <div className="bg-white p-3 rounded-xl border border-blue-200 space-y-2">
+            <div className="bg-white dark:bg-slate-900 p-3 rounded-xl border border-blue-200 dark:border-blue-800/60 space-y-2">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-                <label className="text-[11px] font-bold text-slate-700 flex items-center gap-1.5">
-                  <Mail className="w-3.5 h-3.5 text-blue-600" />
+                <label className="text-[11px] font-bold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
+                  <Mail className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                   <span>Saytga kiritiladigan Gmail manzili:</span>
                 </label>
-                <div className="text-[11px] text-slate-500 font-mono flex items-center gap-1">
+                <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono flex items-center gap-1">
                   <span>Asosiy quti:</span>
-                  <span className="font-bold text-blue-900 bg-blue-50 px-1.5 py-0.5 rounded border border-blue-200">{baseInbox}</span>
+                  <span className="font-bold text-blue-900 dark:text-blue-200 bg-blue-50 dark:bg-blue-950/60 px-1.5 py-0.5 rounded border border-blue-200 dark:border-blue-700/60">{baseInbox}</span>
                 </div>
               </div>
               
@@ -460,12 +460,12 @@ export const AiLeadersAutomationModal: React.FC<AiLeadersAutomationModalProps> =
                   value={targetEmail}
                   onChange={(e) => setTargetEmail(e.target.value)}
                   placeholder="masalan: akramxonsaidov02@gmail.com"
-                  className="flex-1 px-3 py-2 text-xs font-mono bg-slate-50 border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:border-blue-600 focus:bg-white"
+                  className="flex-1 px-3 py-2 text-xs font-mono bg-slate-50 dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:border-blue-600 dark:focus:border-blue-400 focus:bg-white dark:focus:bg-slate-900"
                 />
                 <button
                   type="button"
                   onClick={() => handleCopy(targetEmail, "Gmail")}
-                  className="px-3 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg flex items-center gap-1 cursor-pointer transition-colors"
+                  className="px-3 py-2 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 font-semibold rounded-lg flex items-center gap-1 cursor-pointer transition-colors"
                   title="Nusxalash"
                 >
                   <Copy className="w-3.5 h-3.5" />
@@ -474,8 +474,8 @@ export const AiLeadersAutomationModal: React.FC<AiLeadersAutomationModalProps> =
               </div>
 
               {/* Crucial Account Clarification Notice */}
-              <div className="p-2.5 rounded-lg bg-amber-50/80 border border-amber-200 text-[11px] text-amber-950 flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
+              <div className="p-2.5 rounded-lg bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-700/60 text-[11px] text-amber-950 dark:text-amber-100 flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
                 <div className="leading-snug">
                   <span className="font-bold">Eslatma:</span> Siz ushbu tizimni boshqa Google profili orqali ishlatayotgan bo'lsangiz ham, tasdiqlash xabari aynan yuqoridagi <b>{targetEmail}</b> manziliga (asosiy <b>{baseInbox}</b> pochta qutisiga) jo'natiladi! Iltimos, xabarni aynan shu pochtadan qidiring.
                 </div>
@@ -484,21 +484,21 @@ export const AiLeadersAutomationModal: React.FC<AiLeadersAutomationModalProps> =
 
             {/* Phone and Password */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <div className="bg-white p-2.5 rounded-xl border border-blue-200 flex items-center justify-between">
+              <div className="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-blue-200 dark:border-blue-800/60 flex items-center justify-between">
                 <div>
-                  <div className="text-[10px] text-slate-500 font-bold uppercase">Telefon raqam:</div>
-                  <div className="font-mono font-bold text-slate-800 text-xs">{defaultPhone}</div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Telefon raqam:</div>
+                  <div className="font-mono font-bold text-slate-800 dark:text-slate-100 text-xs">{defaultPhone}</div>
                 </div>
-                <button type="button" onClick={() => handleCopy(defaultPhone, "Telefon")} className="p-1.5 hover:bg-slate-100 rounded-lg text-blue-600 cursor-pointer">
+                <button type="button" onClick={() => handleCopy(defaultPhone, "Telefon")} className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-blue-600 dark:text-blue-400 cursor-pointer">
                   <Copy className="w-3.5 h-3.5" />
                 </button>
               </div>
-              <div className="bg-white p-2.5 rounded-xl border border-blue-200 flex items-center justify-between">
+              <div className="bg-white dark:bg-slate-900 p-2.5 rounded-xl border border-blue-200 dark:border-blue-800/60 flex items-center justify-between">
                 <div>
-                  <div className="text-[10px] text-slate-500 font-bold uppercase">Parol:</div>
-                  <div className="font-mono font-bold text-slate-800 text-xs">{defaultPassword}</div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 font-bold uppercase">Parol:</div>
+                  <div className="font-mono font-bold text-slate-800 dark:text-slate-100 text-xs">{defaultPassword}</div>
                 </div>
-                <button type="button" onClick={() => handleCopy(defaultPassword, "Parol")} className="p-1.5 hover:bg-slate-100 rounded-lg text-blue-600 cursor-pointer">
+                <button type="button" onClick={() => handleCopy(defaultPassword, "Parol")} className="p-1.5 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-blue-600 dark:text-blue-400 cursor-pointer">
                   <Copy className="w-3.5 h-3.5" />
                 </button>
               </div>
@@ -534,38 +534,38 @@ export const AiLeadersAutomationModal: React.FC<AiLeadersAutomationModalProps> =
               href="https://aileaders.uz/auth/register"
               target="_blank"
               rel="noopener noreferrer"
-              className="py-3 px-4 rounded-xl text-xs font-bold border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
+              className="py-3 px-4 rounded-xl text-xs font-bold border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
             >
-              <ExternalLink className="w-4 h-4 text-blue-600" />
+              <ExternalLink className="w-4 h-4 text-blue-600 dark:text-blue-400" />
               <span>Saytni Ochish</span>
             </a>
           </div>
 
           {/* Error Message */}
           {errorMessage && (
-            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-xs flex items-start gap-2.5 animate-scale-up">
-              <AlertTriangle className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />
+            <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-700/60 text-rose-900 dark:text-rose-100 text-xs flex items-start gap-2.5 animate-scale-up">
+              <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 flex-shrink-0 mt-0.5" />
               <div className="flex-1">
                 <span className="font-bold block">Xatolik:</span>
-                <span className="text-rose-800">{errorMessage}</span>
+                <span className="text-rose-800 dark:text-rose-200">{errorMessage}</span>
               </div>
             </div>
           )}
 
           {/* Success Notice */}
           {successNotice && (
-            <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs flex items-center gap-2.5 animate-scale-up">
-              <Check className="w-4 h-4 text-emerald-600 flex-shrink-0" />
+            <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700/60 text-emerald-950 dark:text-emerald-100 text-xs flex items-center gap-2.5 animate-scale-up">
+              <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
               <span className="font-bold">{successNotice}</span>
             </div>
           )}
 
           {/* Google Workspace / Gmail Auto-Reader Card */}
-          <div className="p-4 rounded-xl bg-gradient-to-br from-indigo-50 via-sky-50 to-blue-50 border-2 border-indigo-200 space-y-3">
+          <div className="p-4 rounded-xl bg-gradient-to-br from-indigo-50 via-sky-50 to-blue-50 dark:from-indigo-950/60 dark:via-slate-900/90 dark:to-blue-950/60 border-2 border-indigo-200 dark:border-indigo-700/60 space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-indigo-600 animate-pulse"></span>
-                <span className="text-xs font-black uppercase tracking-wider text-indigo-950">
+                <span className="w-2.5 h-2.5 rounded-full bg-indigo-600 dark:bg-indigo-400 animate-pulse"></span>
+                <span className="text-xs font-black uppercase tracking-wider text-indigo-950 dark:text-indigo-100">
                   ✨ 1-Usul: Gmail-ni Avtomatik Tekshirish (Parolsiz)
                 </span>
               </div>
@@ -578,12 +578,12 @@ export const AiLeadersAutomationModal: React.FC<AiLeadersAutomationModalProps> =
             </div>
 
             {!googleUser ? (
-              <div className="bg-white/80 p-3.5 rounded-xl border border-indigo-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="text-[11px] text-slate-700 space-y-1">
-                  <p className="font-semibold text-slate-900">
+              <div className="bg-white/80 dark:bg-slate-900/90 p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="text-[11px] text-slate-700 dark:text-slate-300 space-y-1">
+                  <p className="font-semibold text-slate-900 dark:text-white">
                     Google parolini kiritishingiz shart emas!
                   </p>
-                  <p className="text-slate-600 leading-relaxed">
+                  <p className="text-slate-600 dark:text-slate-300 leading-relaxed">
                     Quyidagi tugma orqali <b>akramxonsaidov02@gmail.com</b> hisobingizni ulasangiz, robot pochtangizga kelgan Aileaders yoki Coursera tasdiq xatini o'zi qidirib topadi va 1 soniyada tasdiqlab beradi.
                   </p>
                 </div>
@@ -592,7 +592,7 @@ export const AiLeadersAutomationModal: React.FC<AiLeadersAutomationModalProps> =
                   type="button"
                   onClick={handleConnectGoogle}
                   disabled={isGoogleLoading}
-                  className="px-4 py-2.5 bg-white hover:bg-slate-50 border border-slate-300 text-slate-800 rounded-xl font-bold text-xs shadow-sm hover:shadow transition-all flex items-center justify-center gap-2.5 flex-shrink-0 cursor-pointer"
+                  className="px-4 py-2.5 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600 text-slate-800 dark:text-slate-100 rounded-xl font-bold text-xs shadow-sm hover:shadow transition-all flex items-center justify-center gap-2.5 flex-shrink-0 cursor-pointer"
                 >
                   <svg className="w-4 h-4" viewBox="0 0 48 48">
                     <path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z" />
@@ -604,11 +604,11 @@ export const AiLeadersAutomationModal: React.FC<AiLeadersAutomationModalProps> =
                 </button>
               </div>
             ) : (
-              <div className="bg-white/90 p-3.5 rounded-xl border border-emerald-300 space-y-2.5">
+              <div className="bg-white/90 dark:bg-slate-900/90 p-3.5 rounded-xl border border-emerald-300 dark:border-emerald-700/60 space-y-2.5">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div className="text-xs">
-                    <span className="text-slate-500 font-medium">Ulangan hisob: </span>
-                    <span className="font-bold text-emerald-950 font-mono">{googleUser.email}</span>
+                    <span className="text-slate-500 dark:text-slate-400 font-medium">Ulangan hisob: </span>
+                    <span className="font-bold text-emerald-950 dark:text-emerald-200 font-mono">{googleUser.email}</span>
                   </div>
 
                   <div className="flex items-center gap-2">
@@ -634,7 +634,7 @@ export const AiLeadersAutomationModal: React.FC<AiLeadersAutomationModalProps> =
                     <button
                       type="button"
                       onClick={handleDisconnectGoogle}
-                      className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
+                      className="px-2.5 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer"
                       title="Boshqa hisobga o'tish"
                     >
                       Almashtirish
@@ -643,7 +643,7 @@ export const AiLeadersAutomationModal: React.FC<AiLeadersAutomationModalProps> =
                 </div>
 
                 {gmailNotice && (
-                  <div className="text-[11px] p-2 rounded-lg bg-emerald-50 text-emerald-900 border border-emerald-200 font-medium">
+                  <div className="text-[11px] p-2 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border border-emerald-200 dark:border-emerald-700/60 font-medium">
                     {gmailNotice}
                   </div>
                 )}
@@ -652,24 +652,24 @@ export const AiLeadersAutomationModal: React.FC<AiLeadersAutomationModalProps> =
           </div>
 
           {/* Manual Gmail Activation Link Input */}
-          <div className="p-4 rounded-xl bg-amber-50/70 border border-amber-300 space-y-2.5">
+          <div className="p-4 rounded-xl bg-amber-50/70 dark:bg-amber-950/35 border border-amber-300 dark:border-amber-700/60 space-y-2.5">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1">
-              <label className="text-xs font-bold text-amber-950 flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-amber-700" />
+              <label className="text-xs font-bold text-amber-950 dark:text-amber-100 flex items-center gap-1.5">
+                <Mail className="w-3.5 h-3.5 text-amber-700 dark:text-amber-400" />
                 <span>📝 2-Usul: Havolani Qo'lda Kiritish (Aktivatsiya):</span>
               </label>
               <a
                 href={`https://mail.google.com/mail/u/0/#search/noreply`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-[11px] font-bold text-blue-700 hover:text-blue-900 flex items-center gap-1 underline"
+                className="text-[11px] font-bold text-blue-700 dark:text-blue-400 hover:text-blue-900 dark:hover:text-blue-300 flex items-center gap-1 underline"
               >
                 <span>Gmail'da qidirish (noreply)</span>
                 <ExternalLink className="w-3 h-3" />
               </a>
             </div>
 
-            <div className="text-[11px] text-amber-900 bg-amber-100/60 p-2 rounded-lg">
+            <div className="text-[11px] text-amber-900 dark:text-amber-200 bg-amber-100/60 dark:bg-amber-900/40 p-2 rounded-lg">
               Xabar <b>noreply</b> dan <b>"Привет {student.fullName.split(' ')[0]}"</b> sarlavhasi bilan keladi. Xat ichidagi <code>https://aileaders.uz/auth/activate/...</code> havolasini quyidagi katakka qo'ying:
             </div>
 
@@ -679,7 +679,7 @@ export const AiLeadersAutomationModal: React.FC<AiLeadersAutomationModalProps> =
                 value={activationLinkInput}
                 onChange={e => setActivationLinkInput(e.target.value)}
                 placeholder="https://aileaders.uz/auth/activate/..."
-                className="flex-1 px-3 py-2 text-xs bg-white border border-amber-300 rounded-lg text-slate-900 font-mono focus:outline-none focus:border-amber-600"
+                className="flex-1 px-3 py-2 text-xs bg-white dark:bg-slate-950/80 border border-amber-300 dark:border-amber-700/70 rounded-lg text-slate-900 dark:text-white font-mono focus:outline-none focus:border-amber-600 dark:focus:border-amber-400"
               />
               <button
                 type="button"
@@ -694,11 +694,11 @@ export const AiLeadersAutomationModal: React.FC<AiLeadersAutomationModalProps> =
           </div>
 
           {/* Coursera Direct Fast-Track & 1-Click Join Card */}
-          <div className="p-4 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 border-2 border-blue-300 space-y-3">
+          <div className="p-4 rounded-xl bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-blue-950/60 dark:to-indigo-950/50 border-2 border-blue-300 dark:border-blue-700/60 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-blue-600 animate-ping"></span>
-                <span className="text-xs font-black uppercase tracking-wider text-blue-950">
+                <span className="w-2.5 h-2.5 rounded-full bg-blue-600 dark:bg-blue-400 animate-ping"></span>
+                <span className="text-xs font-black uppercase tracking-wider text-blue-950 dark:text-blue-100">
                   ⚡️ 2-Usul: Coursera Dasturiga To'g'ridan-To'g'ri Ulanish
                 </span>
               </div>
@@ -707,7 +707,7 @@ export const AiLeadersAutomationModal: React.FC<AiLeadersAutomationModalProps> =
               </span>
             </div>
 
-            <p className="text-[11px] text-blue-900 leading-relaxed">
+            <p className="text-[11px] text-blue-900 dark:text-blue-200 leading-relaxed">
               Coursera serverlari ba'zan robotlarni tekshiruvdan o'tkazishi sababli, quyidagi tugma orqali to'g'ridan-to'g'ri o'zingizning brauzeringizda <b>learning-program-h13rq</b> dasturini ochishingiz mumkin. Brauzeringizda ushbu Gmail ochiq bo'lsa, <b>"Continue with Google"</b> tugmasi orqali 1 soniyada ro'yxatdan o'tadi va Coursera tasdiq xati Gmail'ingizga darhol tushadi:
             </p>
 
@@ -725,30 +725,30 @@ export const AiLeadersAutomationModal: React.FC<AiLeadersAutomationModalProps> =
               <button
                 type="button"
                 onClick={() => handleCopy(student.fullName, "F.I.SH")}
-                className="py-2.5 px-3 bg-white hover:bg-slate-100 text-slate-800 border border-blue-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="py-2.5 px-3 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-blue-300 dark:border-blue-700/60 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                 title="F.I.SH nusxalash"
               >
-                <Copy className="w-3.5 h-3.5 text-blue-600" />
+                <Copy className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                 <span>F.I.SH</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleCopy(targetEmail, "Gmail")}
-                className="py-2.5 px-3 bg-white hover:bg-slate-100 text-slate-800 border border-blue-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="py-2.5 px-3 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-blue-300 dark:border-blue-700/60 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                 title="Gmail nusxalash"
               >
-                <Copy className="w-3.5 h-3.5 text-blue-600" />
+                <Copy className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                 <span>Gmail</span>
               </button>
 
               <button
                 type="button"
                 onClick={() => handleCopy(defaultPassword, "Parol")}
-                className="py-2.5 px-3 bg-white hover:bg-slate-100 text-slate-800 border border-blue-300 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="py-2.5 px-3 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-blue-300 dark:border-blue-700/60 rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                 title="Parol nusxalash"
               >
-                <Copy className="w-3.5 h-3.5 text-blue-600" />
+                <Copy className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400" />
                 <span>Parol</span>
               </button>
             </div>

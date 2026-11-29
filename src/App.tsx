@@ -13,6 +13,8 @@ import { GraphicsSettingsModal } from './components/GraphicsSettingsModal';
 import { BlockedAccessOverlay } from './components/BlockedAccessOverlay';
 import { LandingPagePro } from './components/LandingPagePro';
 import { detectCurrentDevice, enrichDeviceWithClientHints } from './utils/deviceDetector';
+import { getSealedItem, setSealedItem } from './utils/secureStorage';
+import { triggerThemeTransition } from './utils/themeTransition';
 
 const UltraWorldOverlay = React.lazy(() =>
   import('./components/UltraWorldOverlay').then(m => ({ default: m.UltraWorldOverlay }))
@@ -47,6 +49,7 @@ import {
   syncSaveBatchTeacherCertificates,
   syncDeleteTeacherCertificate,
   syncDeleteBatchTeacherCertificates,
+  sortStudentsPreservingOrder,
 } from './lib/firestoreService';
 import { recordCertifyEvent } from './utils/operatorSpeedTracker';
 import { 
@@ -56,8 +59,28 @@ import {
   ArrowLeft,
   GraduationCap,
   Sliders,
-  Home
+  Home,
+  Sun,
+  Moon
 } from 'lucide-react';
+
+const THEME_STORAGE_KEY = 'b1m_landing_theme_v3';
+
+function hasStoredAdminCredentials(): boolean {
+  try {
+    return (
+      localStorage.getItem('b1m_school_admin_auth_v5') === 'true' &&
+      Boolean(localStorage.getItem('b1m_admin_token'))
+    );
+  } catch {
+    return false;
+  }
+}
+
+function stripStudentSecrets(st: Student): Student {
+  if (!st.assignedPassword) return st;
+  return { ...st, assignedPassword: '' };
+}
 
 const STORAGE_CLASSES_KEY = 'b1m_school_classes_v5';
 const STORAGE_STUDENTS_KEY = 'b1m_school_students_v5';
@@ -66,52 +89,65 @@ const STORAGE_ADMIN_AUTH_KEY = 'b1m_school_admin_auth_v5';
 const STORAGE_TEACHERS_KEY = 'b1m_school_teacher_certs_v5';
 
 export default function App() {
-  // Load state from localStorage or initial empty list
+  // Admin authentication state (requires both auth flag and verified session token)
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(() => hasStoredAdminCredentials());
+
+  // Load state from sealed localStorage or initial empty list
   const [classes, setClasses] = useState<ClassGroup[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_CLASSES_KEY);
-      return saved ? JSON.parse(saved) : INITIAL_CLASSES;
-    } catch {
-      return INITIAL_CLASSES;
-    }
+    const saved = getSealedItem<ClassGroup[]>(STORAGE_CLASSES_KEY);
+    return Array.isArray(saved) ? saved : INITIAL_CLASSES;
   });
 
   const [students, setStudents] = useState<Student[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_STUDENTS_KEY);
-      return saved ? JSON.parse(saved) : INITIAL_STUDENTS;
-    } catch {
-      return INITIAL_STUDENTS;
+    const saved = getSealedItem<Student[]>(STORAGE_STUDENTS_KEY);
+    if (Array.isArray(saved)) {
+      const sorted = sortStudentsPreservingOrder(saved);
+      return hasStoredAdminCredentials() ? sorted : sorted.map(stripStudentSecrets);
     }
+    return hasStoredAdminCredentials() ? INITIAL_STUDENTS : INITIAL_STUDENTS.map(stripStudentSecrets);
   });
 
   const [emailPool, setEmailPool] = useState<EmailAccount[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_EMAILS_KEY);
-      return saved ? JSON.parse(saved) : INITIAL_EMAIL_POOL;
-    } catch {
-      return INITIAL_EMAIL_POOL;
-    }
+    if (!hasStoredAdminCredentials()) return [];
+    const saved = getSealedItem<EmailAccount[]>(STORAGE_EMAILS_KEY);
+    return Array.isArray(saved) ? saved : INITIAL_EMAIL_POOL;
   });
 
   // Teacher certificates state (Admin-only)
   const [teacherCertificates, setTeacherCertificates] = useState<TeacherCertificate[]>(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_TEACHERS_KEY);
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
+    if (!hasStoredAdminCredentials()) return [];
+    const saved = getSealedItem<TeacherCertificate[]>(STORAGE_TEACHERS_KEY);
+    return Array.isArray(saved) ? saved : [];
   });
 
   useEffect(() => {
+    if (!isAdminAuthenticated) return;
     const t = setTimeout(() => {
-      try {
-        localStorage.setItem(STORAGE_TEACHERS_KEY, JSON.stringify(teacherCertificates));
-      } catch {}
+      setSealedItem(STORAGE_TEACHERS_KEY, teacherCertificates);
     }, 1500);
     return () => clearTimeout(t);
-  }, [teacherCertificates]);
+  }, [teacherCertificates, isAdminAuthenticated]);
+
+  // Unified Dark / Light Mode across Landing Page, Teacher Portal & Admin Panel (adapts per graphics tier)
+  const [appTheme, setAppTheme] = useState<'light' | 'dark'>(() => {
+    try {
+      const saved = localStorage.getItem(THEME_STORAGE_KEY);
+      if (saved === 'dark' || saved === 'light') return saved;
+    } catch {}
+    return 'light';
+  });
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (appTheme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, appTheme);
+    } catch {}
+  }, [appTheme]);
 
   // 4-Tier Graphics & Performance Setting (Defaults to 'medium' on all devices)
   const [graphicsTier, setGraphicsTier] = useState<GraphicsTier>(() => {
@@ -139,8 +175,9 @@ export default function App() {
   const [messages, setMessages] = useState<TeacherMessage[]>([]);
   const [telegramUsers, setTelegramUsers] = useState<TelegramUser[]>([]);
 
-  // Fetch connected Telegram users on demand (and poll only while Admin view is open)
+  // Fetch connected Telegram users on demand (STRICTLY Admin-only)
   const fetchTelegramStatus = useCallback(() => {
+    if (!isAdminAuthenticated) return;
     fetch('/api/telegram/status')
       .then((res) => res.json())
       .then((data) => {
@@ -154,10 +191,11 @@ export default function App() {
         }
       })
       .catch(() => {});
-  }, []);
+  }, [isAdminAuthenticated]);
 
-  // Debounce syncing classes and students to server telegram store (prevents main thread stutter)
+  // Debounce syncing classes and students to server telegram store (STRICTLY Admin-only)
   useEffect(() => {
+    if (!isAdminAuthenticated) return;
     if (classes.length === 0 && students.length === 0) return;
 
     const timer = setTimeout(() => {
@@ -181,22 +219,13 @@ export default function App() {
     }, 2500);
 
     return () => clearTimeout(timer);
-  }, [classes, students]);
+  }, [classes, students, isAdminAuthenticated]);
 
-  // Admin authentication state
-  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(STORAGE_ADMIN_AUTH_KEY) === 'true';
-    } catch {
-      return false;
-    }
-  });
-
-  // Active view: Landing Page Pro Max Ultra by default unless #admin or #portal is targeted
+  // Active view: Landing Page Pro Max Ultra by default; #admin requires verified credentials
   const [currentView, setCurrentView] = useState<'landing' | 'teacher' | 'admin'>(() => {
     if (typeof window !== 'undefined') {
       if (window.location.hash.includes('admin') || window.location.search.includes('admin')) {
-        return 'admin';
+        return hasStoredAdminCredentials() ? 'admin' : 'landing';
       }
       if (window.location.hash.includes('portal') || window.location.search.includes('portal')) {
         return 'teacher';
@@ -216,6 +245,19 @@ export default function App() {
       localStorage.setItem('b1m_graphics_tier', graphicsTier);
     } catch {}
   }, [graphicsTier, currentView]);
+
+  const handleSwitchTheme = useCallback(
+    (nextTheme: 'light' | 'dark', event?: React.MouseEvent<HTMLElement>) => {
+      triggerThemeTransition({
+        nextTheme,
+        currentTheme: appTheme,
+        graphicsTier: currentView === 'landing' ? 'medium' : graphicsTier,
+        event,
+        applyTheme: setAppTheme,
+      });
+    },
+    [appTheme, currentView, graphicsTier]
+  );
 
   const handleEnterPortal = useCallback((track?: 'ai' | 'developer', classId?: string) => {
     if (track) {
@@ -244,22 +286,46 @@ export default function App() {
     }
   }, []);
 
-  // Poll Telegram status ONLY when Admin view is active (60s interval; never in teacher view)
+  // Poll Telegram status ONLY when Admin view is active AND authenticated
   useEffect(() => {
-    if (currentView !== 'admin') return;
+    if (currentView !== 'admin' || !isAdminAuthenticated) return;
     fetchTelegramStatus();
     const interval = setInterval(fetchTelegramStatus, 60000);
     return () => clearInterval(interval);
-  }, [currentView, fetchTelegramStatus]);
+  }, [currentView, isAdminAuthenticated, fetchTelegramStatus]);
 
   // Modals state
   const [activeStudentModal, setActiveStudentModal] = useState<Student | null>(null);
+  const savedModalScrollYRef = useRef<number | null>(null);
+  const handleOpenStudentModal = useCallback((student: Student) => {
+    if (!isAdminAuthenticated) return;
+    if (typeof window !== 'undefined') {
+      savedModalScrollYRef.current = window.scrollY;
+    }
+    setActiveStudentModal(student);
+  }, [isAdminAuthenticated]);
+  const handleCloseStudentModal = useCallback(() => {
+    const restoreY = savedModalScrollYRef.current;
+    savedModalScrollYRef.current = null;
+    setActiveStudentModal(null);
+    if (restoreY !== null && typeof window !== 'undefined') {
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: restoreY, behavior: 'auto' });
+      });
+    }
+  }, []);
   const [activePaymentClass, setActivePaymentClass] = useState<ClassGroup | null>(null);
   const [auditTargetClass, setAuditTargetClass] = useState<ClassGroup | null>(null);
   const [isBulkEmailOpen, setIsBulkEmailOpen] = useState(false);
   const [isBulkUploadOpen, setIsBulkUploadOpen] = useState(false);
   const [bulkUploadInitialClassId, setBulkUploadInitialClassId] = useState<string | undefined>(undefined);
-  const [isAdminLoginOpen, setIsAdminLoginOpen] = useState(false);
+  const [isAdminLoginOpen, setIsAdminLoginOpen] = useState<boolean>(() => {
+    if (typeof window !== 'undefined') {
+      const wantsAdmin = window.location.hash.includes('admin') || window.location.search.includes('admin');
+      return wantsAdmin && !hasStoredAdminCredentials();
+    }
+    return false;
+  });
   const [activeMessageClass, setActiveMessageClass] = useState<ClassGroup | null>(null);
 
   // App-wide toast notification system (No window.alert)
@@ -332,7 +398,7 @@ export default function App() {
     }
   }, []);
 
-  // Firestore real-time subscriptions
+  // Firestore real-time subscriptions (Public teacher data vs Admin-only confidential pools)
   useEffect(() => {
     const unsubClasses = subscribeToClasses((remoteClasses) => {
       if (remoteClasses) {
@@ -342,13 +408,7 @@ export default function App() {
 
     const unsubStudents = subscribeToStudents((remoteStudents) => {
       if (remoteStudents) {
-        setStudents(remoteStudents);
-      }
-    });
-
-    const unsubEmails = subscribeToEmailPool((remoteEmails) => {
-      if (remoteEmails && remoteEmails.length > 0) {
-        setEmailPool(remoteEmails);
+        setStudents(isAdminAuthenticated ? remoteStudents : remoteStudents.map(stripStudentSecrets));
       }
     });
 
@@ -377,17 +437,6 @@ export default function App() {
       }
     });
 
-    const unsubTeacherCerts = subscribeToTeacherCertificates((remoteTeachers) => {
-      if (remoteTeachers) {
-        setTeacherCertificates((prevLocal) => {
-          if (remoteTeachers.length > 0) {
-            return remoteTeachers;
-          }
-          return prevLocal.length > 0 ? prevLocal : [];
-        });
-      }
-    });
-
     // Dedicated instant single-device block listener (< 200ms reaction without heartbeat re-renders)
     const unsubDirectDevice = subscribeToDeviceSession(currentDevice.deviceId, (remoteSess) => {
       const blockedSess = remoteSess?.isBlocked ? remoteSess : null;
@@ -406,55 +455,80 @@ export default function App() {
       });
     });
 
+    let unsubEmails: (() => void) | null = null;
+    let unsubTeacherCerts: (() => void) | null = null;
+
+    if (isAdminAuthenticated) {
+      unsubEmails = subscribeToEmailPool((remoteEmails) => {
+        if (remoteEmails && remoteEmails.length > 0) {
+          setEmailPool(remoteEmails);
+        }
+      });
+
+      unsubTeacherCerts = subscribeToTeacherCertificates((remoteTeachers) => {
+        if (remoteTeachers) {
+          setTeacherCertificates((prevLocal) => {
+            if (remoteTeachers.length > 0) {
+              return remoteTeachers;
+            }
+            return prevLocal.length > 0 ? prevLocal : [];
+          });
+        }
+      });
+    } else {
+      setEmailPool([]);
+      setTeacherCertificates([]);
+      setTelegramUsers([]);
+      try {
+        localStorage.removeItem(STORAGE_EMAILS_KEY);
+        localStorage.removeItem(STORAGE_TEACHERS_KEY);
+      } catch {}
+    }
+
     return () => {
       unsubClasses();
       unsubStudents();
-      unsubEmails();
+      if (unsubEmails) unsubEmails();
       unsubBlockedSessions();
       unsubMessages();
-      unsubTeacherCerts();
+      if (unsubTeacherCerts) unsubTeacherCerts();
       unsubDirectDevice();
     };
-  }, [currentDevice.deviceId]);
+  }, [currentDevice.deviceId, isAdminAuthenticated]);
 
-  // Debounced localStorage backups (prevents main-thread UI freeze & RAM spike on large datasets)
+  // Debounced SEALED localStorage backups (encrypted at rest; passwords stripped when not Admin)
   useEffect(() => {
     const t = setTimeout(() => {
-      try {
-        localStorage.setItem(STORAGE_CLASSES_KEY, JSON.stringify(classes));
-      } catch {}
+      setSealedItem(STORAGE_CLASSES_KEY, classes);
     }, 1500);
     return () => clearTimeout(t);
   }, [classes]);
 
   useEffect(() => {
     const t = setTimeout(() => {
-      try {
-        // Strip heavy base64 error screenshots (> 4KB) before persisting in localStorage
-        const lightweightStudents = students.map((st) => {
-          const strip = (v?: string) => (v && v.length > 4096 ? undefined : v);
-          const e1 = strip(st.errorImage);
-          const e2 = strip(st.aiErrorImage);
-          const e3 = strip(st.devErrorImage);
-          if (e1 === st.errorImage && e2 === st.aiErrorImage && e3 === st.devErrorImage) {
-            return st;
-          }
-          return { ...st, errorImage: e1, aiErrorImage: e2, devErrorImage: e3 };
-        });
-        localStorage.setItem(STORAGE_STUDENTS_KEY, JSON.stringify(lightweightStudents));
-      } catch {}
+      const lightweightStudents = students.map((st) => {
+        const stripImg = (v?: string) => (v && v.length > 4096 ? undefined : v);
+        const base = isAdminAuthenticated ? st : stripStudentSecrets(st);
+        const e1 = stripImg(base.errorImage);
+        const e2 = stripImg(base.aiErrorImage);
+        const e3 = stripImg(base.devErrorImage);
+        if (e1 === base.errorImage && e2 === base.aiErrorImage && e3 === base.devErrorImage) {
+          return base;
+        }
+        return { ...base, errorImage: e1, aiErrorImage: e2, devErrorImage: e3 };
+      });
+      setSealedItem(STORAGE_STUDENTS_KEY, lightweightStudents);
     }, 1800);
     return () => clearTimeout(t);
-  }, [students]);
+  }, [students, isAdminAuthenticated]);
 
   useEffect(() => {
+    if (!isAdminAuthenticated) return;
     const t = setTimeout(() => {
-      try {
-        localStorage.setItem(STORAGE_EMAILS_KEY, JSON.stringify(emailPool));
-      } catch {}
+      setSealedItem(STORAGE_EMAILS_KEY, emailPool);
     }, 1500);
     return () => clearTimeout(t);
-  }, [emailPool]);
+  }, [emailPool, isAdminAuthenticated]);
 
   // ESC key listener to close open modals
   useEffect(() => {
@@ -512,6 +586,17 @@ export default function App() {
     setIsAdminAuthenticated(false);
     localStorage.removeItem('b1m_admin_token');
     localStorage.removeItem(STORAGE_ADMIN_AUTH_KEY);
+    localStorage.removeItem(STORAGE_EMAILS_KEY);
+    localStorage.removeItem(STORAGE_TEACHERS_KEY);
+    setEmailPool([]);
+    setTeacherCertificates([]);
+    setTelegramUsers([]);
+    setActiveStudentModal(null);
+    setActivePaymentClass(null);
+    setIsBulkEmailOpen(false);
+    setIsBulkUploadOpen(false);
+    setActiveMessageClass(null);
+    setStudents(prev => prev.map(stripStudentSecrets));
     setCurrentView('teacher');
     window.location.hash = '#portal';
   };
@@ -525,8 +610,9 @@ export default function App() {
     }
   };
 
-  // Student Actions
-  const handleSaveStudent = async (student: Student) => {
+  // Student Actions (STRICTLY Admin-only)
+  const handleSaveStudent = async (student: Student, keepModalOpen?: boolean) => {
+    if (!isAdminAuthenticated) return;
     let studentToSave = { ...student };
     if (studentToSave.certificateLink && studentToSave.certificateLink.trim().length > 5) {
       studentToSave.status = 'certified';
@@ -543,18 +629,57 @@ export default function App() {
       }
       return [...prev, studentToSave];
     });
-    setActiveStudentModal(null);
+    if (keepModalOpen) {
+      setActiveStudentModal(prev => (prev && prev.id === studentToSave.id ? studentToSave : prev));
+    } else if (activeStudentModal) {
+      handleCloseStudentModal();
+    } else {
+      setActiveStudentModal(null);
+    }
     await syncSaveStudent(studentToSave);
   };
 
   const handleSaveBatchStudents = async (updatedStudents: Student[]) => {
+    if (!isAdminAuthenticated) return;
     if (!updatedStudents || updatedStudents.length === 0) return;
     const updatedMap = new Map(updatedStudents.map(s => [s.id, s]));
     setStudents(prev => prev.map(s => updatedMap.get(s.id) || s));
     await syncSaveBatchStudents(updatedStudents);
   };
 
+  // Scoped TeacherPortal export helper: ONLY allows updating verified Coursera certificate dates on already-certified students
+  const handleTeacherSaveVerifiedDates = async (updatedStudents: Student[]) => {
+    if (!updatedStudents || updatedStudents.length === 0) return;
+    const incomingMap = new Map(updatedStudents.map(s => [s.id, s]));
+    const sanitizedPatchList: Student[] = [];
+
+    setStudents(prev => prev.map(existing => {
+      const inc = incomingMap.get(existing.id);
+      if (!inc) return existing;
+      if (
+        existing.status !== 'certified' &&
+        existing.aiStatus !== 'certified' &&
+        existing.devStatus !== 'certified'
+      ) {
+        return existing;
+      }
+      const patched: Student = {
+        ...existing,
+        ...(inc.certificateDate ? { certificateDate: inc.certificateDate } : {}),
+        ...(inc.aiCertificateDate ? { aiCertificateDate: inc.aiCertificateDate, aiCertificateDateVerified: inc.aiCertificateDateVerified, aiCertificateDateSource: inc.aiCertificateDateSource } : {}),
+        ...(inc.devCertificateDate ? { devCertificateDate: inc.devCertificateDate, devCertificateDateVerified: inc.devCertificateDateVerified, devCertificateDateSource: inc.devCertificateDateSource } : {}),
+      };
+      sanitizedPatchList.push(patched);
+      return isAdminAuthenticated ? patched : stripStudentSecrets(patched);
+    }));
+
+    if (sanitizedPatchList.length > 0) {
+      await syncSaveBatchStudents(sanitizedPatchList);
+    }
+  };
+
   const handleAddSingleStudent = async (student: Student, updatedPool?: EmailAccount[]) => {
+    if (!isAdminAuthenticated) return;
     // 1. Immediately update students in local state
     setStudents(prev => [...prev, student]);
 
@@ -587,6 +712,7 @@ export default function App() {
   };
 
   const handleDeleteStudent = async (studentId: string) => {
+    if (!isAdminAuthenticated) return;
     setStudents(prev => prev.filter(s => s.id !== studentId));
     setActiveStudentModal(null);
     try {
@@ -596,8 +722,9 @@ export default function App() {
     }
   };
 
-  // Class Actions
+  // Class Actions (STRICTLY Admin-only)
   const handleSaveClass = async (classGroup: ClassGroup) => {
+    if (!isAdminAuthenticated) return;
     setClasses(prev => {
       const exists = prev.some(c => c.id === classGroup.id);
       if (exists) {
@@ -609,6 +736,7 @@ export default function App() {
   };
 
   const handleDeleteClass = async (classId: string) => {
+    if (!isAdminAuthenticated) return;
     const studentsToDelete = students.filter(s => s.classId === classId);
     setClasses(prev => prev.filter(c => c.id !== classId));
     setStudents(prev => prev.filter(s => s.classId !== classId));
@@ -633,6 +761,7 @@ export default function App() {
       unverified?: boolean;
     }
   ) => {
+    if (!isAdminAuthenticated) return;
     const targetClass = classes.find(c => c.id === classId);
     if (!targetClass) return;
 
@@ -721,6 +850,7 @@ export default function App() {
   };
 
   const handleToggleStudentPayment = async (studentId: string) => {
+    if (!isAdminAuthenticated) return;
     const student = students.find(s => s.id === studentId);
     if (!student) return;
 
@@ -773,6 +903,7 @@ export default function App() {
   };
 
   const handleApplyEmailDistribution = async (distributedStudents: Student[], updatedPool: EmailAccount[]) => {
+    if (!isAdminAuthenticated) return;
     setStudents(distributedStudents);
     setEmailPool(updatedPool);
     setIsBulkEmailOpen(false);
@@ -781,6 +912,7 @@ export default function App() {
   };
 
   const handleAddGeneratedEmails = async (newEmails: EmailAccount[]) => {
+    if (!isAdminAuthenticated) return;
     const updated = [...emailPool, ...newEmails];
     setEmailPool(updated);
     await syncSaveEmailPool(updated);
@@ -791,6 +923,7 @@ export default function App() {
     newStudents: Student[],
     updatedEmailPool: EmailAccount[]
   ) => {
+    if (!isAdminAuthenticated) return;
     setClasses(prev => {
       const exists = prev.some(c => c.id === targetClass.id);
       if (exists) {
@@ -799,7 +932,7 @@ export default function App() {
       return [...prev, targetClass];
     });
 
-    setStudents(prev => [...prev, ...newStudents]);
+    setStudents(prev => sortStudentsPreservingOrder([...prev, ...newStudents]));
     setEmailPool(updatedEmailPool);
 
     await syncSaveClass(targetClass);
@@ -1036,6 +1169,7 @@ export default function App() {
     reason?: string,
     matchingDeviceIds?: string[]
   ) => {
+    if (!isAdminAuthenticated) return;
     const idsToUpdate =
       matchingDeviceIds && matchingDeviceIds.length > 0
         ? Array.from(new Set(matchingDeviceIds))
@@ -1045,10 +1179,12 @@ export default function App() {
   };
 
   const handleDeleteSession = async (sessionId: string) => {
+    if (!isAdminAuthenticated) return;
     await syncDeleteSession(sessionId);
   };
 
   const handleUnlockExternalTeacher = async (deviceId: string) => {
+    if (!isAdminAuthenticated) return;
     try {
       await syncUpdateDeviceActivity({
         deviceId,
@@ -1063,6 +1199,7 @@ export default function App() {
 
   // Teacher Messages Handlers
   const handleSendMessage = async (msg: TeacherMessage) => {
+    if (!isAdminAuthenticated) return;
     setMessages(prev => [...prev, msg]);
     await syncSendTeacherMessage(msg);
   };
@@ -1074,37 +1211,44 @@ export default function App() {
   };
 
   const handleDeleteTeacherMessage = async (msgId: string) => {
+    if (!isAdminAuthenticated) return;
     setMessages(prev => prev.filter(m => m.id !== msgId));
     await syncDeleteTeacherMessage(msgId);
   };
 
   // Teacher certificates handlers with Firestore synchronization
   const handleAddTeacher = async (teacher: TeacherCertificate) => {
+    if (!isAdminAuthenticated) return;
     setTeacherCertificates(prev => [teacher, ...prev]);
     await syncSaveTeacherCertificate(teacher);
   };
 
   const handleAddBatchTeachers = async (newTeachers: TeacherCertificate[]) => {
+    if (!isAdminAuthenticated) return;
     setTeacherCertificates(prev => [...newTeachers, ...prev]);
     await syncSaveBatchTeacherCertificates(newTeachers);
   };
 
   const handleUpdateTeacher = async (updated: TeacherCertificate) => {
+    if (!isAdminAuthenticated) return;
     setTeacherCertificates(prev => prev.map(t => t.id === updated.id ? updated : t));
     await syncSaveTeacherCertificate(updated);
   };
 
   const handleDeleteTeacher = async (teacherId: string) => {
+    if (!isAdminAuthenticated) return;
     setTeacherCertificates(prev => prev.filter(t => t.id !== teacherId));
     await syncDeleteTeacherCertificate(teacherId);
   };
 
   const handleDeleteBatchTeachers = async (teacherIds: string[]) => {
+    if (!isAdminAuthenticated) return;
     setTeacherCertificates(prev => prev.filter(t => !teacherIds.includes(t.id)));
     await syncDeleteBatchTeacherCertificates(teacherIds);
   };
 
   const handleAssignTeacherEmail = async (teacherId: string) => {
+    if (!isAdminAuthenticated) return;
     const availableEmail = emailPool.find(e => !e.isUsed);
     if (!availableEmail) {
       showAppToast("Zaxirada bo'sh email mavjud emas! Avval Email Zaxirasiga yangi pochtalar qo'shing.", 'error');
@@ -1140,6 +1284,7 @@ export default function App() {
   };
 
   const handleAssignBatchTeacherEmails = async (teacherIds: string[]) => {
+    if (!isAdminAuthenticated) return;
     const availableEmails = emailPool.filter(e => !e.isUsed);
     if (availableEmails.length === 0) {
       showAppToast("Zaxirada bo'sh email mavjud emas! Avval Email Zaxirasiga pochtalar qo'shing.", 'error');
@@ -1201,10 +1346,12 @@ export default function App() {
   };
 
   const handleRequestClearAllData = () => {
+    if (!isAdminAuthenticated) return;
     setIsConfirmClearOpen(true);
   };
 
   const executeClearAllData = () => {
+    if (!isAdminAuthenticated) return;
     setClasses([]);
     setStudents([]);
     setTeacherCertificates([]);
@@ -1233,35 +1380,41 @@ export default function App() {
     );
   }
 
+  const teacherSafeStudents = useMemo(
+    () => students.map(stripStudentSecrets),
+    [students]
+  );
+
+  const isAdminSessionActive = currentView === 'admin' && isAdminAuthenticated;
+
   return (
-    <div className="min-h-screen apple-canvas text-slate-900 flex flex-col font-sans selection:bg-blue-600 selection:text-white relative">
+    <div className="min-h-screen apple-canvas text-slate-900 dark:text-slate-100 flex flex-col font-sans selection:bg-blue-600 selection:text-white relative transition-colors duration-200">
       {/* Ultra Kosmik 3D WebGL2 Grafika Engine (NEVER mounted on Landing Page) */}
       {currentView !== 'landing' && graphicsTier === 'ultra' && (
         <Suspense fallback={null}>
-          <UltraWorldOverlay active />
+          <UltraWorldOverlay active isDark={appTheme === 'dark'} />
         </Suspense>
       )}
 
       {/* Yuqori Fizik Okean Grafika Engine (NEVER mounted on Landing Page) */}
       {currentView !== 'landing' && graphicsTier === 'high' && (
         <Suspense fallback={null}>
-          <OceanPhysicsOverlay active />
+          <OceanPhysicsOverlay active isDark={appTheme === 'dark'} />
         </Suspense>
       )}
 
       {currentView === 'landing' ? (
         <LandingPagePro
-          classes={classes}
-          students={students}
-          teacherCertificates={teacherCertificates}
           onEnterPortal={handleEnterPortal}
           onOpenAdminLogin={handleOpenAdminLogin}
+          theme={appTheme}
+          onToggleTheme={handleSwitchTheme}
         />
       ) : (
         <>
-          {/* Admin Mode Sleek Top Bar */}
-          {currentView === 'admin' && (
-            <div className="bg-slate-900/90 backdrop-blur-xl text-slate-200 px-4 py-2 text-xs font-medium flex items-center justify-between shadow-xs border-b border-white/10 relative z-20">
+          {/* Admin Mode Sleek Top Bar (ONLY when verified Admin) */}
+          {isAdminSessionActive && (
+            <div className="bg-slate-900/90 dark:bg-slate-950/90 backdrop-blur-xl text-slate-200 px-4 py-2 text-xs font-medium flex items-center justify-between shadow-xs border-b border-white/10 relative z-20">
               <div className="flex items-center gap-2">
                 <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
                 <ShieldCheck className="w-4 h-4 text-emerald-400 flex-shrink-0" />
@@ -1282,7 +1435,7 @@ export default function App() {
           )}
 
           {/* Apple Pro Frosted Glass Header */}
-          <header className="sticky top-0 z-40 apple-glass border-b border-white/60 backdrop-blur-2xl">
+          <header className="sticky top-0 z-40 apple-glass border-b border-white/60 dark:border-slate-700/60 backdrop-blur-2xl">
             <div className="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
               
               {/* Logo & School Platform Name (Click returns to Landing Page) */}
@@ -1297,29 +1450,55 @@ export default function App() {
                 </div>
                 <div className="min-w-0">
                   <div className="flex items-center gap-2">
-                    <span className="font-extrabold text-slate-900 group-hover:text-blue-700 transition-colors text-base sm:text-lg tracking-tight truncate">
+                    <span className="font-extrabold text-slate-900 dark:text-white group-hover:text-blue-700 dark:group-hover:text-sky-400 transition-colors text-base sm:text-lg tracking-tight truncate">
                       Bir Million O'zbek Dasturchilari
                     </span>
-                    <span className="hidden sm:inline-flex items-center text-[11px] font-semibold text-blue-700 bg-blue-50/80 px-2.5 py-0.5 rounded-md border border-blue-200/60 flex-shrink-0">
+                    <span className="hidden sm:inline-flex items-center text-[11px] font-semibold text-blue-700 dark:text-sky-300 bg-blue-50/80 dark:bg-sky-950/60 px-2.5 py-0.5 rounded-md border border-blue-200/60 dark:border-sky-500/30 flex-shrink-0">
                       Coursera Ta'lim Portali
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 truncate">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 truncate">
                     Sinf rahbarlari va sertifikatlashtirish monitoring tizimi
                   </p>
                 </div>
               </button>
 
-              {/* Right controls: Home button + Graphics selector + School Year */}
-              <div className="flex items-center gap-2.5 flex-shrink-0">
+              {/* Right controls: Home + Dark/Light Mode + Graphics selector + School Year */}
+              <div className="flex items-center gap-2 flex-shrink-0">
                 <button
                   type="button"
                   onClick={handleReturnToLanding}
-                  className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white/90 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white/90 dark:bg-slate-900/80 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                   title="Bosh sahifaga qaytish"
                 >
-                  <Home className="w-3.5 h-3.5 text-blue-600" />
+                  <Home className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
                   <span className="hidden sm:inline">Bosh sahifa</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={(e) => handleSwitchTheme(appTheme === 'dark' ? 'light' : 'dark', e)}
+                  className={`px-2.5 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer ${
+                    appTheme === 'dark'
+                      ? graphicsTier === 'ultra'
+                        ? 'bg-indigo-950/90 text-sky-300 border-violet-500/50 hover:bg-indigo-900/90'
+                        : graphicsTier === 'high'
+                        ? 'bg-cyan-950/90 text-cyan-300 border-cyan-500/50 hover:bg-cyan-900/90'
+                        : graphicsTier === 'lite'
+                        ? 'bg-slate-900 text-emerald-400 border-slate-700 hover:bg-slate-800'
+                        : 'bg-slate-800 text-amber-300 border-slate-700 hover:bg-slate-700'
+                      : 'bg-white/90 text-slate-700 border-slate-200 hover:bg-slate-50'
+                  }`}
+                  title={appTheme === 'dark' ? "Yorug' rejimga o'tish" : "Tungi (Dark) rejimga o'tish"}
+                >
+                  {appTheme === 'dark' ? (
+                    <Sun className="w-3.5 h-3.5 text-amber-300" />
+                  ) : (
+                    <Moon className="w-3.5 h-3.5 text-indigo-600" />
+                  )}
+                  <span className="hidden sm:inline">
+                    {appTheme === 'dark' ? 'Tungi' : "Yorug'"}
+                  </span>
                 </button>
 
                 <button
@@ -1331,8 +1510,8 @@ export default function App() {
                       : graphicsTier === 'high'
                       ? 'bg-sky-600 text-white border-sky-600 shadow-xs'
                       : graphicsTier === 'lite'
-                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
-                      : 'bg-white/90 text-slate-700 border-slate-200 hover:bg-slate-50'
+                      ? 'bg-emerald-50 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-700/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/80'
+                      : 'bg-white/90 dark:bg-slate-900/80 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                   title="Grafika va animatsiya rejimini tanlash"
                 >
@@ -1349,10 +1528,10 @@ export default function App() {
                 </button>
 
                 <div className="text-right hidden md:block">
-                  <span className="text-xs font-bold text-slate-800 block">
+                  <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">
                     2025–2026 o'quv yili
                   </span>
-                  <span className="text-[11px] text-emerald-700 font-semibold flex items-center justify-end gap-1.5">
+                  <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold flex items-center justify-end gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-emerald-500 shadow-xs shadow-emerald-400 animate-pulse"></span>
                     <span>Tizim faol</span>
                   </span>
@@ -1364,26 +1543,7 @@ export default function App() {
 
           {/* Main Content Area */}
           <main className="flex-1 max-w-5xl w-full mx-auto px-3 sm:px-6 py-6 relative z-10">
-            {currentView === 'teacher' ? (
-              <TeacherPortal
-                classes={classes}
-                students={students}
-                messages={messages}
-                onRegisterSession={handleRegisterSession}
-                onMarkMessageAsRead={handleMarkMessageAsRead}
-                onOpenStudentModal={(student) => setActiveStudentModal(student)}
-                onToggleStudentPayment={handleToggleStudentPayment}
-                onSaveStudent={handleSaveStudent}
-                onSaveUpdatedStudents={handleSaveBatchStudents}
-                initialProjectTrack={portalLaunchTarget?.track}
-                initialClassId={portalLaunchTarget?.classId}
-                onConsumeInitialSelection={() => setPortalLaunchTarget(null)}
-                onSessionActivity={(info) => {
-                  childActivityReportedRef.current = true;
-                  reportSessionActivity({ ...info, role: 'teacher' });
-                }}
-              />
-            ) : (
+            {isAdminSessionActive ? (
               <div className="animate-fade-in">
                 <AdminPanel
                   classes={classes}
@@ -1394,7 +1554,7 @@ export default function App() {
                   teacherCertificates={teacherCertificates}
                   currentDeviceId={currentDevice.deviceId}
                   onRefreshTelegramUsers={fetchTelegramStatus}
-                  onOpenStudentModal={(student) => setActiveStudentModal(student)}
+                  onOpenStudentModal={handleOpenStudentModal}
                   onOpenPaymentModal={(classGroup) => setActivePaymentClass(classGroup)}
                   onToggleStudentPayment={handleToggleStudentPayment}
                   onOpenBulkEmailModal={() => setIsBulkEmailOpen(true)}
@@ -1433,26 +1593,42 @@ export default function App() {
                   }}
                 />
               </div>
+            ) : (
+              <TeacherPortal
+                classes={classes}
+                students={teacherSafeStudents}
+                messages={messages}
+                onRegisterSession={handleRegisterSession}
+                onMarkMessageAsRead={handleMarkMessageAsRead}
+                onSaveUpdatedStudents={handleTeacherSaveVerifiedDates}
+                initialProjectTrack={portalLaunchTarget?.track}
+                initialClassId={portalLaunchTarget?.classId}
+                onConsumeInitialSelection={() => setPortalLaunchTarget(null)}
+                onSessionActivity={(info) => {
+                  childActivityReportedRef.current = true;
+                  reportSessionActivity({ ...info, role: 'teacher' });
+                }}
+              />
             )}
           </main>
 
           {/* Apple Pro Glass Footer */}
-          <footer className="apple-glass border-t border-white/60 py-6 text-slate-600 text-xs mt-auto">
+          <footer className="apple-glass border-t border-white/60 dark:border-slate-800/80 py-6 text-slate-600 dark:text-slate-400 text-xs mt-auto">
             <div className="max-w-5xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
               <div className="space-y-0.5">
-                <p className="text-slate-800 font-semibold">
+                <p className="text-slate-800 dark:text-slate-200 font-semibold">
                   © 2026 "Bir Million O'zbek Dasturchilari" maktab ta'lim monitoringi platformasi.
                 </p>
-                <p className="text-xs text-slate-500">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Belgilangan xizmat to'lovi: 5 000 so'm / ta sertifikat
                 </p>
               </div>
 
               <div className="flex items-center gap-4 text-xs">
-                {currentView === 'admin' ? (
+                {isAdminSessionActive ? (
                   <button
                     onClick={handleRequestClearAllData}
-                    className="text-slate-500 hover:text-rose-600 flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 flex items-center gap-1.5 transition-colors cursor-pointer"
                     title="Barcha ma'lumotlarni tozalash"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -1461,10 +1637,10 @@ export default function App() {
                 ) : (
                   <button
                     onClick={handleOpenAdminLogin}
-                    className="text-slate-600 hover:text-slate-900 flex items-center gap-1.5 transition-all cursor-pointer px-3 py-1.5 rounded-lg apple-btn-secondary"
+                    className="text-slate-600 dark:text-slate-200 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5 transition-all cursor-pointer px-3 py-1.5 rounded-lg apple-btn-secondary"
                     title="Maktab ma'muriyati uchun"
                   >
-                    <Lock className="w-3.5 h-3.5 text-blue-600" />
+                    <Lock className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400" />
                     <span className="font-medium">Boshqaruv</span>
                   </button>
                 )}
@@ -1474,18 +1650,18 @@ export default function App() {
         </>
       )}
 
-      {/* Modals */}
-      {isConfirmClearOpen && (
+      {/* Modals (All mutation/admin modals strictly require verified Admin auth) */}
+      {isAdminAuthenticated && isConfirmClearOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
-          <div className="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200">
-            <h3 className="text-base font-bold text-slate-900 mb-2">Baza xotirasini tozalash</h3>
-            <p className="text-xs text-slate-600 mb-5 leading-relaxed">
+          <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-slate-200 dark:border-slate-700">
+            <h3 className="text-base font-bold text-slate-900 dark:text-white mb-2">Baza xotirasini tozalash</h3>
+            <p className="text-xs text-slate-600 dark:text-slate-300 mb-5 leading-relaxed">
               Haqiqatan ham brauzerdagi barcha kesh va ma'lumotlarni tozalashni xohlaysizmi? Bu amal faqat lokal brauzer xotirasini tozalaydi.
             </p>
             <div className="flex items-center justify-end gap-3">
               <button
                 onClick={() => setIsConfirmClearOpen(false)}
-                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition-colors cursor-pointer"
+                className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
               >
                 Bekor qilish
               </button>
@@ -1507,16 +1683,16 @@ export default function App() {
       {appToast && (
         <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-xl shadow-lg border text-sm font-medium flex items-center gap-2 backdrop-blur-md transition-all animate-bounce-subtle ${
           appToast.type === 'error'
-            ? 'bg-rose-50/95 border-rose-300 text-rose-800'
+            ? 'bg-rose-50/95 dark:bg-rose-950/95 border-rose-300 dark:border-rose-700 text-rose-800 dark:text-rose-200'
             : appToast.type === 'success'
-            ? 'bg-emerald-50/95 border-emerald-300 text-emerald-800'
-            : 'bg-slate-900/90 border-slate-700 text-white'
+            ? 'bg-emerald-50/95 dark:bg-emerald-950/95 border-emerald-300 dark:border-emerald-700 text-emerald-800 dark:text-emerald-200'
+            : 'bg-slate-900/90 dark:bg-slate-800/95 border-slate-700 text-white'
         }`}>
           <span>{appToast.message}</span>
         </div>
       )}
 
-      {activeStudentModal && (
+      {isAdminAuthenticated && activeStudentModal && (
         <StudentModal
           student={activeStudentModal}
           classGroup={classes.find(c => c.id === activeStudentModal?.classId)}
@@ -1524,13 +1700,13 @@ export default function App() {
           classes={classes}
           isAdmin={isAdminAuthenticated}
           isOpen={true}
-          onClose={() => setActiveStudentModal(null)}
+          onClose={handleCloseStudentModal}
           onSave={handleSaveStudent}
           onDelete={handleDeleteStudent}
         />
       )}
 
-      {activePaymentClass && (
+      {isAdminAuthenticated && activePaymentClass && (
         <PaymentModal
           classGroup={activePaymentClass}
           students={students}
@@ -1547,7 +1723,7 @@ export default function App() {
         />
       )}
 
-      {isBulkEmailOpen && (
+      {isAdminAuthenticated && isBulkEmailOpen && (
         <BulkEmailModal
           students={students}
           emailPool={emailPool}
@@ -1557,7 +1733,7 @@ export default function App() {
         />
       )}
 
-      {isBulkUploadOpen && (
+      {isAdminAuthenticated && isBulkUploadOpen && (
         <BulkStudentUploadModal
           classes={classes}
           students={students}
@@ -1572,7 +1748,7 @@ export default function App() {
         />
       )}
 
-      {activeMessageClass && (
+      {isAdminAuthenticated && activeMessageClass && (
         <TeacherMessageModal
           isOpen={true}
           classGroup={activeMessageClass}
@@ -1595,6 +1771,8 @@ export default function App() {
       <GraphicsSettingsModal
         isOpen={isGraphicsSettingsOpen}
         currentTier={graphicsTier}
+        appTheme={appTheme}
+        onToggleTheme={handleSwitchTheme}
         onSelectTier={(tier) => setGraphicsTier(tier)}
         onClose={() => setIsGraphicsSettingsOpen(false)}
       />

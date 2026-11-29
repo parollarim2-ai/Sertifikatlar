@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ClassGroup, Student, EmailAccount } from '../types';
 import { extractStudentsFromFile } from '../utils/fileExtractor';
-import { parseStudentsFromText, ParsedStudentPreview } from '../utils/studentParser';
+import { parseStudentsFromText, formatUzbekName, ParsedStudentPreview } from '../utils/studentParser';
 import { distributeEmailsToStudents } from '../utils/emailManager';
 import { generateStudentLogin } from '../utils/studentLoginHelper';
 import confetti from 'canvas-confetti';
@@ -47,9 +47,9 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
   onClose,
   onSaveClassAndStudents,
 }) => {
-  // Mode: 'existing' or 'new'
+  // Mode: 'existing' ONLY when opened specifically for a class (initialClassId), otherwise 'new'
   const [uploadMode, setUploadMode] = useState<'existing' | 'new'>(
-    initialClassId && classes.some(c => c.id === initialClassId) ? 'existing' : (classes.length > 0 ? 'existing' : 'new')
+    initialClassId && classes.some(c => c.id === initialClassId) ? 'existing' : 'new'
   );
 
   const [selectedClassId, setSelectedClassId] = useState<string>(
@@ -82,11 +82,31 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
   const [isMetrikaModalOpen, setIsMetrikaModalOpen] = useState(false);
 
   useEffect(() => {
+    if (!isOpen) return;
     if (initialClassId && classes.some(c => c.id === initialClassId)) {
       setUploadMode('existing');
       setSelectedClassId(initialClassId);
+    } else {
+      setUploadMode('new');
+      setSelectedClassId(classes[0]?.id || '');
     }
-  }, [initialClassId, classes]);
+    setNewClassName('');
+    setTeacherName('');
+    setTeacherPhone('');
+    setIsExternalSchool(false);
+    setSchoolName('');
+    setParsedStudents([]);
+    setUploadedFileName('');
+    setCurrentFile(null);
+    setAvailableSheets([]);
+    setActiveSheetName('');
+    setRawExtractedText('');
+    setValidationError('');
+    setManualText('');
+    setShowManualInput(false);
+    setShowMissingAssistant(false);
+    setPreviewFilter('all');
+  }, [isOpen, initialClassId]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -164,51 +184,87 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
   const handleDeepAiScan = async () => {
     if (!rawExtractedText || isAiScanning) return;
     setIsAiScanning(true);
-    try {
-      const aiRes = await fetch('/api/parse-document-ai', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ textContent: rawExtractedText, fileName: uploadedFileName || 'maktab_hujjati' }),
-      });
-      if (aiRes.ok) {
-        const aiData = await aiRes.json();
-        if (aiData.success && Array.isArray(aiData.students) && aiData.students.length > 0) {
-          setParsedStudents(prev => {
-            return prev.map(existing => {
-              const normExist = existing.fullName.toLowerCase().replace(/[^a-z\u0400-\u04FF]/g, '');
-              const existWords = existing.fullName.toLowerCase().split(/\s+/).filter(Boolean);
+    setValidationError('');
 
-              const aiMatch = aiData.students.find((aiSt: any) => {
-                const normAi = (aiSt.fullName || '').toLowerCase().replace(/[^a-z\u0400-\u04FF]/g, '');
-                if (normExist === normAi) return true;
+    const payload = JSON.stringify({
+      textContent: rawExtractedText.slice(0, 30000),
+      fileName: uploadedFileName || 'maktab_hujjati',
+    });
 
-                // Match with high confidence on both first and last name
-                const aiWords = (aiSt.fullName || '').toLowerCase().split(/\s+/).filter(Boolean);
-                if (existWords.length >= 2 && aiWords.length >= 2) {
-                  const lastMatch = existWords[0] === aiWords[0] || 
-                    (existWords[0].length >= 5 && aiWords[0].length >= 5 && existWords[0].slice(0, 5) === aiWords[0].slice(0, 5));
-                  const firstMatch = existWords[1] === aiWords[1] || 
-                    (existWords[1].length >= 4 && aiWords[1].length >= 4 && existWords[1].slice(0, 4) === aiWords[1].slice(0, 4));
-                  return lastMatch && firstMatch;
-                }
-                return false;
-              });
-
-              if (aiMatch) {
-                return {
-                  fullName: existing.fullName,
-                  birthDate: existing.birthDate?.trim() ? existing.birthDate : (aiMatch.birthDate || ''),
-                  passportOrId: existing.passportOrId?.trim() ? existing.passportOrId : (aiMatch.passportOrId || ''),
-                };
-              }
-              return existing;
-            });
+    const postWithTimeoutAndRetry = async (): Promise<Response> => {
+      let lastErr: unknown = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 35000);
+        try {
+          const res = await fetch('/api/parse-document-ai', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: payload,
+            signal: controller.signal,
           });
-          confetti({ particleCount: 50, spread: 60 });
+          clearTimeout(timeoutId);
+          return res;
+        } catch (err) {
+          clearTimeout(timeoutId);
+          lastErr = err;
+          if (attempt === 0) {
+            await new Promise(r => setTimeout(r, 700));
+          }
         }
       }
-    } catch (err) {
-      console.error("AI skanerlashda xatolik:", err);
+      throw lastErr;
+    };
+
+    try {
+      const aiRes = await postWithTimeoutAndRetry();
+      const aiData = await aiRes.json().catch(() => null);
+
+      if (aiRes.ok && aiData?.success && Array.isArray(aiData.students) && aiData.students.length > 0) {
+        setParsedStudents(prev => {
+          return prev.map(existing => {
+            const normExist = existing.fullName.toLowerCase().replace(/[^a-z\u0400-\u04FF]/g, '');
+            const existWords = existing.fullName.toLowerCase().split(/\s+/).filter(Boolean);
+
+            const aiMatch = aiData.students.find((aiSt: any) => {
+              const formattedAiName = formatUzbekName(String(aiSt.fullName || ''));
+              const normAi = formattedAiName.toLowerCase().replace(/[^a-z\u0400-\u04FF]/g, '');
+              if (normExist === normAi) return true;
+
+              // Match with high confidence on both first and last name
+              const aiWords = formattedAiName.toLowerCase().split(/\s+/).filter(Boolean);
+              if (existWords.length >= 2 && aiWords.length >= 2) {
+                const lastMatch = existWords[0] === aiWords[0] || 
+                  (existWords[0].length >= 5 && aiWords[0].length >= 5 && existWords[0].slice(0, 5) === aiWords[0].slice(0, 5));
+                const firstMatch = existWords[1] === aiWords[1] || 
+                  (existWords[1].length >= 4 && aiWords[1].length >= 4 && existWords[1].slice(0, 4) === aiWords[1].slice(0, 4));
+                return lastMatch && firstMatch;
+              }
+              return false;
+            });
+
+            if (aiMatch) {
+              return {
+                fullName: existing.fullName,
+                birthDate: existing.birthDate?.trim() ? existing.birthDate : (aiMatch.birthDate || ''),
+                passportOrId: existing.passportOrId?.trim() ? existing.passportOrId : (aiMatch.passportOrId || ''),
+              };
+            }
+            return existing;
+          });
+        });
+        confetti({ particleCount: 50, spread: 60 });
+      } else {
+        setValidationError(
+          aiData?.error || aiData?.message || "AI hujjatdan qo'shimcha ma'lumot topa olmadi. Qo'lda to'ldirishingiz mumkin."
+        );
+      }
+    } catch (err: any) {
+      const msg = err?.name === 'AbortError'
+        ? "AI tahlili juda uzoq davom etdi. Iltimos, birozdan so'ng qayta urinib ko'ring."
+        : "Server bilan aloqa vaqtincha uzildi (Failed to fetch). Sahifani yangilab qayta urinib ko'ring.";
+      console.warn("AI skanerlashda tarmoq xatoligi:", err?.message || err);
+      setValidationError(msg);
     } finally {
       setIsAiScanning(false);
     }
@@ -239,25 +295,37 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
 
       // If local extraction found no students at all, invoke AI parser
       if (finalStudents.length === 0 && extracted.rawText && extracted.rawText.length > 20) {
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 22000);
         try {
           const aiRes = await fetch('/api/parse-document-ai', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ textContent: extracted.rawText, fileName: file.name }),
+            body: JSON.stringify({ textContent: extracted.rawText.slice(0, 30000), fileName: file.name }),
+            signal: controller.signal,
           });
+          clearTimeout(timeoutId);
 
           if (aiRes.ok) {
             const aiData = await aiRes.json();
             if (aiData.success && Array.isArray(aiData.students) && aiData.students.length > 0) {
-              finalStudents = aiData.students;
+              finalStudents = aiData.students
+                .map((s: ParsedStudentPreview) => ({
+                  fullName: formatUzbekName(s.fullName || ''),
+                  birthDate: (s.birthDate || '').trim(),
+                  passportOrId: (s.passportOrId || '').trim(),
+                }))
+                .filter((s: ParsedStudentPreview) => Boolean(s.fullName));
               if (uploadMode === 'new') {
                 if (aiData.detectedClassName) setNewClassName(aiData.detectedClassName);
-                if (aiData.detectedTeacherName) setTeacherName(aiData.detectedTeacherName);
+                if (aiData.detectedTeacherName) setTeacherName(formatUzbekName(aiData.detectedTeacherName));
               }
             }
           }
         } catch {
           // fallback to local extracted
+        } finally {
+          clearTimeout(timeoutId);
         }
       }
 
@@ -391,14 +459,20 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
     }
 
     const effectiveProjectType = targetClass.projectType || projectType;
-    const now = new Date().toISOString();
+    const baseTime = Date.now();
     const entropy = Math.random().toString(36).slice(2, 8);
+    const existingCountForClass = uploadMode === 'existing'
+      ? students.filter(s => s.classId === targetClass.id).length
+      : 0;
     const createdStudents: Student[] = studentsToInsert.map((item, idx) => {
+      const latinFullName = formatUzbekName(item.fullName.trim()) || item.fullName.trim();
       const isDev = effectiveProjectType === 'developer';
-      const login = isDev ? generateStudentLogin(item.fullName.trim(), 0) : undefined;
+      const login = isDev ? generateStudentLogin(latinFullName, 0) : undefined;
+      const paddedIdx = String(idx).padStart(4, '0');
+      const rowTimestamp = new Date(baseTime + idx).toISOString();
       return {
-        id: `st-${Date.now()}-${entropy}-${idx}`,
-        fullName: item.fullName.trim(),
+        id: `st-${baseTime}-${entropy}-${paddedIdx}`,
+        fullName: latinFullName,
         birthDate: item.birthDate?.trim() || '',
         passportOrId: item.passportOrId?.trim() || '',
         classId: targetClass.id,
@@ -407,7 +481,8 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
         loginVariantIndex: isDev ? 0 : undefined,
         assignedPassword: isDev ? 'MaktabPass2026!' : undefined,
         status: 'pending',
-        createdAt: now,
+        sortOrder: existingCountForClass + idx,
+        createdAt: rowTimestamp,
       };
     });
 
@@ -442,23 +517,23 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
   const validStudentsCount = parsedStudents.filter(s => s.fullName.trim().length > 0).length;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in overflow-y-auto">
-      <div className="relative w-full max-w-4xl bg-white border border-slate-300 rounded-2xl shadow-2xl overflow-hidden my-6">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 dark:bg-slate-950/80 backdrop-blur-xs animate-fade-in overflow-y-auto">
+      <div className="relative w-full max-w-4xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden my-6">
         
         {/* Modal Header */}
-        <div className="px-6 py-4.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+        <div className="px-6 py-4.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/70 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center flex-shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 text-blue-700 dark:text-blue-300 flex items-center justify-center flex-shrink-0">
               <School className="w-6 h-6" />
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
                 <span>{uploadMode === 'existing' ? "Mavjud Sinfga O'quvchilar Qo'shish" : "Hujjat Orqali Yangi Sinf Ochish"}</span>
-                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 text-blue-800 border border-blue-200 uppercase">
+                <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-blue-50 dark:bg-blue-950/70 text-blue-800 dark:text-blue-200 border border-blue-200 dark:border-blue-700/60 uppercase">
                   Excel & Word
                 </span>
               </h2>
-              <p className="text-xs text-slate-500">
+              <p className="text-xs text-slate-500 dark:text-slate-400">
                 {uploadMode === 'existing' 
                   ? "Avval kiritilgan sinfga qo'shimcha o'quvchilarni fayldan (Excel, Word) yuklash" 
                   : "Excel (.xlsx), Word (.docx) faylini yuklang — yangi sinf va o'quvchilar ochiladi"}
@@ -468,27 +543,27 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
 
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 flex items-center justify-center transition-colors cursor-pointer"
+            className="w-8 h-8 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-white hover:bg-slate-200/60 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
         {/* Mode Selector Tabs */}
-        <div className="px-6 pt-4 pb-2 bg-slate-100/70 border-b border-slate-200 flex items-center gap-2">
+        <div className="px-6 pt-4 pb-2 bg-slate-100/70 dark:bg-slate-950/50 border-b border-slate-200 dark:border-slate-800 flex items-center gap-2 flex-wrap">
           <button
             type="button"
             onClick={() => setUploadMode('existing')}
             className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
               uploadMode === 'existing'
                 ? 'bg-blue-600 text-white shadow-xs'
-                : 'bg-white text-slate-700 hover:bg-slate-200/80 border border-slate-200'
+                : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
             }`}
           >
             <UserPlus className="w-4 h-4" />
             <span>Mavjud sinfga o'quvchilar qo'shish</span>
             {classes.length > 0 && (
-              <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${uploadMode === 'existing' ? 'bg-blue-500 text-white' : 'bg-slate-100 text-slate-600'}`}>
+              <span className={`text-[10px] px-1.5 py-0.5 rounded-full ${uploadMode === 'existing' ? 'bg-blue-500 text-white' : 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'}`}>
                 {classes.length} ta sinf
               </span>
             )}
@@ -500,7 +575,7 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
             className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
               uploadMode === 'new'
                 ? 'bg-blue-600 text-white shadow-xs'
-                : 'bg-white text-slate-700 hover:bg-slate-200/80 border border-slate-200'
+                : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200/80 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
             }`}
           >
             <Layers className="w-4 h-4" />
@@ -523,15 +598,15 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
 
           {/* Validation Error Banner */}
           {validationError && (
-            <div className="p-3.5 bg-rose-50 border-2 border-rose-300 rounded-xl text-xs text-rose-900 flex items-center justify-between gap-2 animate-scale-up">
+            <div className="p-3.5 bg-rose-50 dark:bg-rose-950/60 border-2 border-rose-300 dark:border-rose-700/60 rounded-xl text-xs text-rose-900 dark:text-rose-100 flex items-center justify-between gap-2 animate-scale-up">
               <div className="flex items-center gap-2">
-                <AlertTriangle className="w-4 h-4 text-rose-600 flex-shrink-0" />
+                <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 flex-shrink-0" />
                 <span className="font-semibold">{validationError}</span>
               </div>
               <button
                 type="button"
                 onClick={() => setValidationError('')}
-                className="text-rose-500 hover:text-rose-800 p-1 rounded-md hover:bg-rose-100 transition-colors cursor-pointer"
+                className="text-rose-500 dark:text-rose-400 hover:text-rose-800 dark:hover:text-rose-200 p-1 rounded-md hover:bg-rose-100 dark:hover:bg-rose-900/50 transition-colors cursor-pointer"
                 title="Yopish"
               >
                 <X className="w-4 h-4" />
@@ -541,16 +616,16 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
 
           {/* TARGET CLASS SELECTION / CREATION SECTION */}
           {uploadMode === 'existing' ? (
-            <div className="p-4 bg-blue-50/70 border border-blue-200 rounded-xl space-y-3">
+            <div className="p-4 bg-blue-50/70 dark:bg-blue-950/35 border border-blue-200 dark:border-blue-800/60 rounded-xl space-y-3">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex-1">
-                  <label className="block text-xs font-bold text-slate-800 mb-1">
+                  <label className="block text-xs font-bold text-slate-800 dark:text-slate-100 mb-1">
                     Qaysi sinfga o'quvchi qo'shmoqchisiz? <span className="text-rose-500">*</span>
                   </label>
                   <select
                     value={selectedClassId}
                     onChange={e => setSelectedClassId(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-xs cursor-pointer"
+                    className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 rounded-xl text-xs sm:text-sm font-semibold text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-xs cursor-pointer"
                   >
                     {classes.map(c => {
                       const count = students.filter(s => s.classId === c.id).length;
@@ -564,21 +639,21 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                 </div>
 
                 {currentSelectedClass && (
-                  <div className="bg-white px-4 py-2.5 rounded-xl border border-blue-200/80 flex items-center gap-4 text-xs">
+                  <div className="bg-white dark:bg-slate-900 px-4 py-2.5 rounded-xl border border-blue-200/80 dark:border-blue-800/60 flex items-center gap-4 text-xs">
                     <div>
-                      <span className="text-slate-500 block text-[11px]">Sinf rahbari:</span>
-                      <span className="font-bold text-slate-900">{currentSelectedClass.teacherName}</span>
+                      <span className="text-slate-500 dark:text-slate-400 block text-[11px]">Sinf rahbari:</span>
+                      <span className="font-bold text-slate-900 dark:text-white">{currentSelectedClass.teacherName}</span>
                     </div>
-                    <div className="border-l border-slate-200 pl-4">
-                      <span className="text-slate-500 block text-[11px]">Hozirgi o'quvchilar:</span>
-                      <span className="font-bold text-blue-700">{existingClassStudents.length} nafar</span>
+                    <div className="border-l border-slate-200 dark:border-slate-700 pl-4">
+                      <span className="text-slate-500 dark:text-slate-400 block text-[11px]">Hozirgi o'quvchilar:</span>
+                      <span className="font-bold text-blue-700 dark:text-blue-400">{existingClassStudents.length} nafar</span>
                     </div>
                   </div>
                 )}
               </div>
 
               {currentSelectedClass && validStudentsCount > 0 && (
-                <div className="p-2.5 bg-emerald-50 border border-emerald-200 rounded-lg text-xs text-emerald-800 flex items-center justify-between">
+                <div className="p-2.5 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-700/60 rounded-lg text-xs text-emerald-800 dark:text-emerald-200 flex items-center justify-between">
                   <span className="font-medium">
                     Amaldagi <strong>{existingClassStudents.length} ta</strong> o'quvchiga yana <strong>{validStudentsCount} ta</strong> yangi o'quvchi qo'shiladi.
                   </span>
@@ -589,15 +664,15 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
               )}
             </div>
           ) : (
-            <div className="p-4 bg-slate-50 border border-slate-200 rounded-xl space-y-3">
-              <h3 className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                <School className="w-4 h-4 text-blue-600" />
+            <div className="p-4 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl space-y-3">
+              <h3 className="text-xs font-bold text-slate-800 dark:text-slate-100 uppercase tracking-wider flex items-center gap-2">
+                <School className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                 <span>Yangi Sinf Ma'lumotlari</span>
               </h3>
 
               {/* Loyiha tanlash: Bir million promter vs Besh million sun'iy intellekt yetakchilari */}
-              <div className="p-3 bg-white border border-slate-200 rounded-xl space-y-1.5 shadow-2xs">
-                <label className="block text-xs font-bold text-slate-800">
+              <div className="p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl space-y-1.5 shadow-2xs">
+                <label className="block text-xs font-bold text-slate-800 dark:text-slate-100">
                   Qaysi loyiha bo'yicha sertifikat olinadi? <span className="text-rose-500">*</span>
                 </label>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -606,19 +681,19 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                     onClick={() => setProjectType('ai')}
                     className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                       projectType === 'ai'
-                        ? 'bg-blue-50 border-blue-600 ring-2 ring-blue-500/30'
-                        : 'bg-white border-slate-300 hover:bg-slate-50'
+                        ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-600 dark:border-blue-500 ring-2 ring-blue-500/30'
+                        : 'bg-white dark:bg-slate-800/60 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1">
-                      <span className="font-bold text-xs sm:text-sm text-blue-900 flex items-center gap-1.5">
+                      <span className="font-bold text-xs sm:text-sm text-blue-900 dark:text-blue-200 flex items-center gap-1.5">
                         🚀 Bir Million Promter
                       </span>
-                      <span className="text-[10px] font-bold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full">
+                      <span className="text-[10px] font-bold text-blue-700 dark:text-blue-200 bg-blue-100 dark:bg-blue-900/70 px-2 py-0.5 rounded-full">
                         5,000 so'm
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-500 leading-tight">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
                       Coursera & AI Leaders ta'lim dasturi. Zaxiradan bo'sh pochtalar biriktiriladi.
                     </p>
                   </button>
@@ -628,19 +703,19 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                     onClick={() => setProjectType('developer')}
                     className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                       projectType === 'developer'
-                        ? 'bg-purple-50 border-purple-600 ring-2 ring-purple-500/30'
-                        : 'bg-white border-slate-300 hover:bg-slate-50'
+                        ? 'bg-purple-50 dark:bg-purple-950/60 border-purple-600 dark:border-purple-500 ring-2 ring-purple-500/30'
+                        : 'bg-white dark:bg-slate-800/60 border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1">
-                      <span className="font-bold text-xs sm:text-sm text-purple-900 flex items-center gap-1.5">
+                      <span className="font-bold text-xs sm:text-sm text-purple-900 dark:text-purple-200 flex items-center gap-1.5">
                         💡 5M Sun'iy Intellekt Yetakchilari
                       </span>
-                      <span className="text-[10px] font-bold text-purple-700 bg-purple-100 px-2 py-0.5 rounded-full">
+                      <span className="text-[10px] font-bold text-purple-700 dark:text-purple-200 bg-purple-100 dark:bg-purple-900/70 px-2 py-0.5 rounded-full">
                         7,000 so'm
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-500 leading-tight">
+                    <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-tight">
                       omp.aistudy.uz dasturi. Telegram orqali tasdiqlanadi va familya_ism logini beriladi.
                     </p>
                   </button>
@@ -649,7 +724,7 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
               
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     Sinf Nomi <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -657,12 +732,12 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                     placeholder="Masalan: 10-A yoki 9-B"
                     value={newClassName}
                     onChange={e => setNewClassName(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 uppercase"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500 uppercase"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     Sinf Rahbari (F.I.SH) <span className="text-rose-500">*</span>
                   </label>
                   <input
@@ -670,12 +745,12 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                     placeholder="Masalan: Abdullayev Anvar"
                     value={teacherName}
                     onChange={e => setTeacherName(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200 mb-1">
                     Ustoz Telefon Raqami
                   </label>
                   <input
@@ -683,13 +758,13 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                     placeholder="+998 90 123 45 67"
                     value={teacherPhone}
                     onChange={e => setTeacherPhone(e.target.value)}
-                    className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs sm:text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    className="w-full px-3 py-2 bg-white dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 rounded-xl text-xs sm:text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                   />
                 </div>
               </div>
 
               {/* Boshqa maktab belgilash bloki */}
-              <div className="pt-2 border-t border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="pt-2 border-t border-slate-200/80 dark:border-slate-700/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -703,25 +778,25 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                     className={`px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
                       isExternalSchool
                         ? 'bg-rose-600 text-white shadow-xs ring-2 ring-rose-400'
-                        : 'bg-white text-slate-700 hover:bg-slate-100 border border-slate-300'
+                        : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-600'
                     }`}
                   >
                     <span>{isExternalSchool ? '✓ Boshqa maktab tanlandi' : '🏷️ Boshqa maktab'}</span>
                   </button>
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
                     {isExternalSchool ? "Boshqa maktab sifatida belgilanmoqda (Admin panelda 'bm' chiqadi)" : "Bizning maktab bo'lmasa ushbu tugmani yoqing"}
                   </span>
                 </div>
 
                 {isExternalSchool && (
                   <div className="flex items-center gap-2 flex-1 sm:max-w-xs animate-fade-in">
-                    <label className="text-xs font-bold text-rose-700 whitespace-nowrap">Qaysi maktab:</label>
+                    <label className="text-xs font-bold text-rose-700 dark:text-rose-400 whitespace-nowrap">Qaysi maktab:</label>
                     <input
                       type="text"
                       placeholder="Masalan: 27-maktab"
                       value={schoolName}
                       onChange={e => setSchoolName(e.target.value)}
-                      className="w-full px-3 py-1.5 bg-white border border-rose-300 rounded-xl text-xs font-bold text-rose-900 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                      className="w-full px-3 py-1.5 bg-white dark:bg-slate-950/80 border border-rose-300 dark:border-rose-700 rounded-xl text-xs font-bold text-rose-900 dark:text-rose-200 focus:outline-none focus:ring-2 focus:ring-rose-500"
                     />
                   </div>
                 )}
@@ -736,8 +811,8 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
             onDrop={handleDrop}
             className={`border-2 border-dashed rounded-2xl p-6 sm:p-8 text-center transition-all cursor-pointer relative ${
               isDragging
-                ? 'border-blue-500 bg-blue-50/70 scale-[1.01]'
-                : 'border-slate-300 hover:border-blue-400 bg-slate-50/50'
+                ? 'border-blue-500 bg-blue-50/70 dark:bg-blue-950/40 scale-[1.01]'
+                : 'border-slate-300 dark:border-slate-700 hover:border-blue-400 dark:hover:border-blue-500 bg-slate-50/50 dark:bg-slate-800/40'
             }`}
           >
             <input
@@ -749,37 +824,37 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
 
             {isProcessing ? (
               <div className="flex flex-col items-center justify-center space-y-3 py-4">
-                <Loader2 className="w-10 h-10 text-blue-600 animate-spin" />
+                <Loader2 className="w-10 h-10 text-blue-600 dark:text-blue-400 animate-spin" />
                 <div className="space-y-1">
-                  <p className="text-sm font-bold text-slate-800">
+                  <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
                     Hujjat tahlil qilinmoqda...
                   </p>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     O'quvchilar ro'yxati, ism-familiyalar va sinf ma'lumotlari ajratib olinmoqda
                   </p>
                 </div>
               </div>
             ) : (
               <div className="flex flex-col items-center justify-center space-y-3">
-                <div className="w-14 h-14 rounded-2xl bg-blue-50 border border-blue-200 text-blue-600 flex items-center justify-center shadow-xs">
+                <div className="w-14 h-14 rounded-2xl bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 text-blue-600 dark:text-blue-400 flex items-center justify-center shadow-xs">
                   <Upload className="w-7 h-7" />
                 </div>
 
                 <div className="space-y-1">
-                  <p className="text-sm font-bold text-slate-800">
+                  <p className="text-sm font-bold text-slate-800 dark:text-slate-100">
                     {uploadedFileName ? (
-                      <span className="text-blue-600">Fayl: {uploadedFileName}</span>
+                      <span className="text-blue-600 dark:text-blue-400">Fayl: {uploadedFileName}</span>
                     ) : (
                       "Hujjat faylini bu yerga tashlang yoki bosing"
                     )}
                   </p>
-                  <p className="text-xs text-slate-500 max-w-md mx-auto">
+                  <p className="text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
                     Microsoft Excel (<strong>.xlsx</strong>), Word (<strong>.docx</strong>), CSV yoki matn fayllari qo'llab-quvvatlanadi
                   </p>
                 </div>
 
-                <div className="flex items-center gap-2 pt-1 text-[11px] text-slate-400">
-                  <FileSpreadsheet className="w-4 h-4 text-emerald-600" />
+                <div className="flex items-center gap-2 pt-1 text-[11px] text-slate-400 dark:text-slate-500">
+                  <FileSpreadsheet className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                   <span>Avtomatik ism-sharif, tug'ilgan sana va metrikalarni taniydi</span>
                 </div>
               </div>
@@ -791,21 +866,21 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
             <button
               type="button"
               onClick={() => setShowManualInput(!showManualInput)}
-              className="text-blue-600 hover:text-blue-800 font-semibold cursor-pointer underline flex items-center gap-1"
+              className="text-blue-600 dark:text-blue-400 hover:text-blue-800 dark:hover:text-blue-300 font-semibold cursor-pointer underline flex items-center gap-1"
             >
               <span>{showManualInput ? "Fayl yuklashga qaytish" : "Yoki o'quvchilar ro'yxatini matn sifatida qo'lda kiritish (Paste)"}</span>
             </button>
 
             {parsedStudents.length > 0 && (
-              <span className="font-bold text-slate-700 bg-slate-100 px-3 py-1 rounded-lg">
+              <span className="font-bold text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 px-3 py-1 rounded-lg">
                 Jami aniqlangan: {parsedStudents.length} ta o'quvchi
               </span>
             )}
           </div>
 
           {showManualInput && (
-            <div className="p-4 bg-slate-50 border border-slate-300 rounded-xl space-y-3">
-              <label className="block text-xs font-semibold text-slate-700">
+            <div className="p-4 bg-slate-50 dark:bg-slate-800/70 border border-slate-300 dark:border-slate-700 rounded-xl space-y-3">
+              <label className="block text-xs font-semibold text-slate-700 dark:text-slate-200">
                 O'quvchilar ro'yxatini bu yerga nusxalab qo'ying (Har biri yangi qatorda):
               </label>
               <textarea
@@ -813,7 +888,7 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                 value={manualText}
                 onChange={e => setManualText(e.target.value)}
                 placeholder="1. Aliyev Vali 2008-04-12 AB1234567&#10;2. Karimova Gulnora 2008-11-20 AC7654321&#10;3. Toshmatov Jasur"
-                className="w-full p-3 bg-white border border-slate-300 rounded-xl text-xs font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full p-3 bg-white dark:bg-slate-950/80 border border-slate-300 dark:border-slate-700 rounded-xl text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
               <button
                 type="button"
@@ -831,14 +906,14 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
 
               {/* Multi-sheet Excel Selector Banner */}
               {availableSheets.length > 1 && (
-                <div className="p-3.5 bg-blue-50/90 border border-blue-200 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-xs animate-fade-in">
+                <div className="p-3.5 bg-blue-50/90 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/60 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs shadow-xs animate-fade-in">
                   <div className="flex items-center gap-2.5">
                     <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold flex-shrink-0">
                       <FileSpreadsheet className="w-4 h-4" />
                     </div>
                     <div>
-                      <span className="font-bold text-slate-900 block">Excel Fayli Varoqlari (Sheets):</span>
-                      <span className="text-[11px] text-slate-600">
+                      <span className="font-bold text-slate-900 dark:text-white block">Excel Fayli Varoqlari (Sheets):</span>
+                      <span className="text-[11px] text-slate-600 dark:text-slate-300">
                         Ushbu Excel faylda {availableSheets.length} ta varoq topildi. Kerakli sinf varog'ini tanlang:
                       </span>
                     </div>
@@ -851,8 +926,8 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                         onClick={() => handleSwitchSheet(sheet)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                           activeSheetName === sheet
-                            ? 'bg-blue-600 text-white shadow-xs ring-2 ring-blue-300'
-                            : 'bg-white text-slate-700 hover:bg-blue-100/70 border border-slate-200'
+                            ? 'bg-blue-600 text-white shadow-xs ring-2 ring-blue-300 dark:ring-blue-500'
+                            : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-blue-100/70 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700'
                         }`}
                       >
                         {sheet}
@@ -864,13 +939,13 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
               
               {/* Duplicate Passport/Metrika Warning Banner */}
               {duplicatePassports.size > 0 && (
-                <div className="p-3.5 bg-rose-50 border border-rose-300 rounded-xl flex items-start gap-3 text-xs text-rose-800 shadow-xs animate-fade-in">
-                  <AlertTriangle className="w-5 h-5 text-rose-600 flex-shrink-0 mt-0.5" />
+                <div className="p-3.5 bg-rose-50 dark:bg-rose-950/50 border border-rose-300 dark:border-rose-700/60 rounded-xl flex items-start gap-3 text-xs text-rose-800 dark:text-rose-200 shadow-xs animate-fade-in">
+                  <AlertTriangle className="w-5 h-5 text-rose-600 dark:text-rose-400 flex-shrink-0 mt-0.5" />
                   <div>
-                    <span className="font-bold text-sm block text-rose-900">
+                    <span className="font-bold text-sm block text-rose-900 dark:text-rose-100">
                       ⚠️ DIQQAT: {duplicatePassports.size} ta takroriy (dublikat) metrika yoki pasport aniqlandi!
                     </span>
-                    <p className="mt-1 text-rose-700">
+                    <p className="mt-1 text-rose-700 dark:text-rose-200/90">
                       Quyidagi hujjat raqamlari birdan ortiq o'quvchida takrorlanmoqda: <strong>{Array.from(duplicatePassports).join(', ')}</strong>. Iltimos, pastdagi qizil rang bilan belgilangan qatorlarni tekshiring va to'g'rilang.
                     </p>
                   </div>
@@ -879,14 +954,14 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
 
               {/* Missing Data Warning & Action Banner */}
               {(missingBirthDateCount > 0 || missingPassportCount > 0) && (
-                <div className="p-4 bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-300 rounded-2xl shadow-xs animate-fade-in space-y-3">
+                <div className="p-4 bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/50 dark:to-orange-950/40 border border-amber-300 dark:border-amber-700/60 rounded-2xl shadow-xs animate-fade-in space-y-3">
                   <div className="flex items-start gap-3">
-                    <AlertCircle className="w-5 h-5 text-amber-600 flex-shrink-0 mt-0.5" />
+                    <AlertCircle className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
                     <div>
-                      <span className="font-bold text-sm block text-amber-900">
+                      <span className="font-bold text-sm block text-amber-900 dark:text-amber-100">
                         ⚠️ Diqqat: {incompleteStudents.length} ta o'quvchida ma'lumot to'liq emas!
                       </span>
-                      <p className="mt-0.5 text-xs text-amber-800">
+                      <p className="mt-0.5 text-xs text-amber-800 dark:text-amber-200/90">
                         {missingBirthDateCount > 0 && (
                           <span>• <strong>{missingBirthDateCount} ta</strong> o'quvchida tug'ilgan sana topilmadi. </span>
                         )}
@@ -934,8 +1009,8 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                       onClick={() => setPreviewFilter(previewFilter === 'incomplete' ? 'all' : 'incomplete')}
                       className={`px-3 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
                         previewFilter === 'incomplete'
-                          ? 'bg-amber-200 border-amber-400 text-amber-900 font-bold'
-                          : 'bg-white border-amber-300 text-amber-800 hover:bg-amber-100/50'
+                          ? 'bg-amber-200 dark:bg-amber-800 border-amber-400 dark:border-amber-600 text-amber-900 dark:text-amber-100 font-bold'
+                          : 'bg-white dark:bg-slate-800 border-amber-300 dark:border-amber-700/60 text-amber-800 dark:text-amber-200 hover:bg-amber-100/50 dark:hover:bg-amber-900/40'
                       }`}
                     >
                       <span>{previewFilter === 'incomplete' ? "Barchasini ko'rsatish" : "Faqat to'ldirilishi kerak bo'lganlar"}</span>
@@ -946,25 +1021,25 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                 <div>
-                  <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
-                    <Users className="w-4 h-4 text-blue-600" />
+                  <h3 className="text-sm font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <Users className="w-4 h-4 text-blue-600 dark:text-blue-400" />
                     <span>Yuklangan O'quvchilar Ko'rigi</span>
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
                     Ism-familiya, tug'ilgan sana va metrika ma'lumotlari avtomatik ajratildi (ortiqcha manzillar tashlab yuborildi)
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2">
                   {/* Segmented Filter Pills */}
-                  <div className="inline-flex items-center p-0.5 bg-slate-100 border border-slate-200 rounded-lg text-[11px] font-semibold">
+                  <div className="inline-flex items-center p-0.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-[11px] font-semibold">
                     <button
                       type="button"
                       onClick={() => setPreviewFilter('all')}
                       className={`px-2 py-1 rounded-md transition-colors cursor-pointer ${
                         previewFilter === 'all'
-                          ? 'bg-white text-slate-900 shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
+                          ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs'
+                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
                       }`}
                     >
                       Barchasi ({parsedStudents.length})
@@ -976,7 +1051,7 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                         className={`px-2 py-1 rounded-md transition-colors cursor-pointer flex items-center gap-1 ${
                           previewFilter === 'incomplete'
                             ? 'bg-amber-500 text-white shadow-xs'
-                            : 'text-amber-700 hover:bg-amber-50'
+                            : 'text-amber-700 dark:text-amber-300 hover:bg-amber-50 dark:hover:bg-amber-950/50'
                         }`}
                       >
                         <span>⚠️ Chala</span>
@@ -989,7 +1064,7 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                       className={`px-2 py-1 rounded-md transition-colors cursor-pointer flex items-center gap-1 ${
                         previewFilter === 'ready'
                           ? 'bg-emerald-600 text-white shadow-xs'
-                          : 'text-emerald-700 hover:bg-emerald-50'
+                          : 'text-emerald-700 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-emerald-950/50'
                       }`}
                     >
                       <span>✅ To'liq</span>
@@ -1000,7 +1075,7 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                   <button
                     type="button"
                     onClick={handleAddEmptyRow}
-                    className="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
+                    className="px-3 py-1.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
                   >
                     <Plus className="w-3.5 h-3.5" />
                     <span>Qator qo'shish</span>
@@ -1008,9 +1083,9 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                 </div>
               </div>
 
-              <div className="border border-slate-200 rounded-xl overflow-hidden max-h-72 overflow-y-auto shadow-inner">
+              <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden max-h-72 overflow-y-auto shadow-inner bg-white dark:bg-slate-900">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-100 text-slate-700 font-bold sticky top-0 border-b border-slate-200">
+                  <thead className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold sticky top-0 border-b border-slate-200 dark:border-slate-700">
                     <tr>
                       <th className="py-2.5 pl-4 pr-2 w-10">№</th>
                       <th className="py-2.5 px-3">O'quvchi F.I.SH <span className="text-rose-500">*</span></th>
@@ -1020,7 +1095,7 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                       <th className="py-2.5 pr-4 text-right w-12">O'chirish</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {displayedStudents.map((st) => {
                       const idx = st.origIdx;
                       const isDupName = isDuplicateName(st.fullName);
@@ -1032,15 +1107,15 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                       return (
                         <tr 
                           key={idx} 
-                          className={`hover:bg-slate-50 transition-colors ${
+                          className={`hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors ${
                             isDupPass 
-                              ? 'bg-rose-50/70' 
+                              ? 'bg-rose-50/70 dark:bg-rose-950/35' 
                               : isDupName 
-                              ? 'bg-amber-50/70' 
+                              ? 'bg-amber-50/70 dark:bg-amber-950/35' 
                               : ''
                           }`}
                         >
-                          <td className="py-2 pl-4 pr-2 font-mono text-slate-400">
+                          <td className="py-2 pl-4 pr-2 font-mono text-slate-400 dark:text-slate-500">
                             {idx + 1}
                           </td>
                           <td className="py-2 px-3">
@@ -1049,15 +1124,15 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                               value={st.fullName}
                               onChange={e => handleUpdateStudent(idx, 'fullName', e.target.value)}
                               placeholder="Familiya Ism Sharif"
-                              className={`w-full px-2 py-1 bg-transparent border rounded text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none ${
+                              className={`w-full px-2 py-1 bg-transparent border rounded text-xs font-semibold text-slate-900 dark:text-white focus:bg-white dark:focus:bg-slate-950 focus:outline-none ${
                                 isDupName 
-                                  ? 'border-amber-400 bg-amber-50 text-amber-900' 
+                                  ? 'border-amber-400 bg-amber-50 dark:bg-amber-950/50 text-amber-900 dark:text-amber-200' 
                                   : 'border-transparent focus:border-blue-400'
                               }`}
                             />
                             {isDupName && (
-                              <span className="text-[10px] text-amber-700 font-semibold flex items-center gap-1 mt-0.5">
-                                <AlertTriangle className="w-3 h-3 text-amber-600 flex-shrink-0" />
+                              <span className="text-[10px] text-amber-700 dark:text-amber-400 font-semibold flex items-center gap-1 mt-0.5">
+                                <AlertTriangle className="w-3 h-3 text-amber-600 dark:text-amber-400 flex-shrink-0" />
                                 <span>Bu sinfda allaqachon mavjud!</span>
                               </span>
                             )}
@@ -1068,9 +1143,9 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                               placeholder="⚠️ Sana kiritilmagan"
                               value={st.birthDate || ''}
                               onChange={e => handleUpdateStudent(idx, 'birthDate', e.target.value)}
-                              className={`w-full px-2 py-1 bg-transparent border rounded text-xs text-slate-700 focus:bg-white focus:outline-none ${
+                              className={`w-full px-2 py-1 bg-transparent border rounded text-xs text-slate-700 dark:text-slate-200 focus:bg-white dark:focus:bg-slate-950 focus:outline-none ${
                                 isMissingBirth
-                                  ? 'border-amber-400 border-dashed bg-amber-50/50 text-amber-900 placeholder:text-amber-500 font-medium'
+                                  ? 'border-amber-400 border-dashed bg-amber-50/50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-200 placeholder:text-amber-500 dark:placeholder:text-amber-400 font-medium'
                                   : 'border-transparent focus:border-blue-400'
                               }`}
                             />
@@ -1081,36 +1156,36 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                               placeholder="⚠️ Pasport / metrika kiritilmagan"
                               value={st.passportOrId || ''}
                               onChange={e => handleUpdateStudent(idx, 'passportOrId', e.target.value)}
-                              className={`w-full px-2 py-1 bg-transparent border rounded text-xs font-mono uppercase text-slate-800 focus:bg-white focus:outline-none ${
+                              className={`w-full px-2 py-1 bg-transparent border rounded text-xs font-mono uppercase text-slate-800 dark:text-slate-100 focus:bg-white dark:focus:bg-slate-950 focus:outline-none ${
                                 isDupPass
-                                  ? 'border-rose-400 bg-rose-50 text-rose-900 font-bold ring-1 ring-rose-400'
+                                  ? 'border-rose-400 bg-rose-50 dark:bg-rose-950/50 text-rose-900 dark:text-rose-200 font-bold ring-1 ring-rose-400'
                                   : isMissingPass
-                                  ? 'border-rose-300 border-dashed bg-rose-50/50 text-rose-900 placeholder:text-rose-400 font-medium'
+                                  ? 'border-rose-300 dark:border-rose-700 border-dashed bg-rose-50/50 dark:bg-rose-950/40 text-rose-900 dark:text-rose-200 placeholder:text-rose-400 font-medium'
                                   : 'border-transparent focus:border-blue-400'
                               }`}
                             />
                             {isDupPass && (
-                              <span className="text-[10px] text-rose-700 font-bold flex items-center gap-1 mt-0.5">
-                                <AlertTriangle className="w-3 h-3 text-rose-600 flex-shrink-0" />
+                              <span className="text-[10px] text-rose-700 dark:text-rose-400 font-bold flex items-center gap-1 mt-0.5">
+                                <AlertTriangle className="w-3 h-3 text-rose-600 dark:text-rose-400 flex-shrink-0" />
                                 <span>Takroriy metrika!</span>
                               </span>
                             )}
                           </td>
                           <td className="py-2 px-3 text-center">
                             {isDupPass ? (
-                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-300">
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-700/60">
                                 Dublikat metrika
                               </span>
                             ) : isDupName ? (
-                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 border border-amber-300 dark:border-amber-700/60">
                                 Dublikat ism
                               </span>
                             ) : isMissingBirth || isMissingPass ? (
-                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 text-amber-700 border border-amber-200">
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-50 dark:bg-amber-950/70 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-700/60">
                                 Chala
                               </span>
                             ) : (
-                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/60">
                                 To'liq
                               </span>
                             )}
@@ -1119,7 +1194,7 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                             <button
                               type="button"
                               onClick={() => handleDeleteStudentRow(idx)}
-                              className="p-1 text-slate-400 hover:text-rose-600 rounded transition-colors cursor-pointer"
+                              className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded transition-colors cursor-pointer"
                               title="Qatorni o'chirish"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1136,19 +1211,19 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
 
           {/* INTERACTIVE MISSING INFORMATION ASSISTANT MODAL */}
           {showMissingAssistant && (
-            <div className="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-4 bg-slate-900/70 backdrop-blur-xs animate-fade-in">
-              <div className="relative w-full max-w-2xl bg-white border border-amber-300 rounded-2xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
+            <div className="fixed inset-0 z-60 flex items-center justify-center p-3 sm:p-4 bg-slate-900/70 dark:bg-slate-950/85 backdrop-blur-xs animate-fade-in">
+              <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 border border-amber-300 dark:border-amber-700/60 rounded-2xl shadow-2xl overflow-hidden max-h-[85vh] flex flex-col">
                 {/* Header */}
-                <div className="px-6 py-4 bg-gradient-to-r from-amber-50 to-orange-50 border-b border-amber-200 flex items-center justify-between">
+                <div className="px-6 py-4 bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/70 dark:to-orange-950/50 border-b border-amber-200 dark:border-amber-800/60 flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-xl bg-amber-100 border border-amber-300 text-amber-700 flex items-center justify-center flex-shrink-0">
+                    <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-900/60 border border-amber-300 dark:border-amber-700/60 text-amber-700 dark:text-amber-300 flex items-center justify-center flex-shrink-0">
                       <AlertCircle className="w-5 h-5" />
                     </div>
                     <div>
-                      <h3 className="text-base font-bold text-slate-900">
+                      <h3 className="text-base font-bold text-slate-900 dark:text-white">
                         Yetishmayotgan Ma'lumotlarni To'ldirish
                       </h3>
-                      <p className="text-xs text-slate-600">
+                      <p className="text-xs text-slate-600 dark:text-slate-300">
                         Quyidagi {incompleteStudents.length} ta o'quvchining pasport yoki tug'ilgan sanasi hujjatda topilmadi. Iltimos, ularni kiriting:
                       </p>
                     </div>
@@ -1156,7 +1231,7 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowMissingAssistant(false)}
-                    className="text-slate-400 hover:text-slate-700 p-1.5 rounded-lg transition-colors cursor-pointer"
+                    className="text-slate-400 hover:text-slate-700 dark:hover:text-white p-1.5 rounded-lg transition-colors cursor-pointer"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -1165,19 +1240,19 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                 {/* Body: List of incomplete students */}
                 <div className="p-4 sm:p-6 overflow-y-auto space-y-3.5 flex-1">
                   {incompleteStudents.map((st, i) => (
-                    <div key={st.origIdx} className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl space-y-2.5 hover:border-blue-300 transition-colors">
+                    <div key={st.origIdx} className="p-3.5 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl space-y-2.5 hover:border-blue-300 dark:hover:border-blue-500 transition-colors">
                       <div className="flex items-center justify-between">
-                        <span className="text-xs font-bold text-slate-800">
+                        <span className="text-xs font-bold text-slate-800 dark:text-slate-100">
                           {i + 1}. {st.fullName}
                         </span>
                         <div className="flex items-center gap-1.5">
                           {!st.birthDate?.trim() && (
-                            <span className="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 rounded">
+                            <span className="px-2 py-0.5 text-[10px] font-bold bg-amber-100 dark:bg-amber-950/70 text-amber-800 dark:text-amber-300 rounded">
                               Sana kerak
                             </span>
                           )}
                           {!st.passportOrId?.trim() && (
-                            <span className="px-2 py-0.5 text-[10px] font-bold bg-rose-100 text-rose-800 rounded">
+                            <span className="px-2 py-0.5 text-[10px] font-bold bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 rounded">
                               Pasport kerak
                             </span>
                           )}
@@ -1186,7 +1261,7 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
 
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
-                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
                             Tug'ilgan sana (DD.MM.YYYY)
                           </label>
                           <input
@@ -1196,14 +1271,14 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                             onChange={e => handleUpdateStudent(st.origIdx, 'birthDate', e.target.value)}
                             className={`w-full px-3 py-1.5 text-xs rounded-lg border focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                               !st.birthDate?.trim()
-                                ? 'border-amber-400 bg-amber-50/50 text-slate-900 font-medium placeholder:text-amber-500'
-                                : 'border-slate-300 bg-white'
+                                ? 'border-amber-400 bg-amber-50/50 dark:bg-amber-950/40 text-slate-900 dark:text-white font-medium placeholder:text-amber-500'
+                                : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/80 text-slate-900 dark:text-white'
                             }`}
                           />
                         </div>
 
                         <div>
-                          <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                          <label className="block text-[11px] font-semibold text-slate-600 dark:text-slate-300 mb-1">
                             Metrika yoki Pasport raqami
                           </label>
                           <input
@@ -1213,8 +1288,8 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                             onChange={e => handleUpdateStudent(st.origIdx, 'passportOrId', e.target.value)}
                             className={`w-full px-3 py-1.5 text-xs font-mono uppercase rounded-lg border focus:outline-none focus:ring-2 focus:ring-blue-500 ${
                               !st.passportOrId?.trim()
-                                ? 'border-rose-400 bg-rose-50/50 text-slate-900 font-bold placeholder:text-rose-400'
-                                : 'border-slate-300 bg-white'
+                                ? 'border-rose-400 bg-rose-50/50 dark:bg-rose-950/40 text-slate-900 dark:text-white font-bold placeholder:text-rose-400'
+                                : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950/80 text-slate-900 dark:text-white'
                             }`}
                           />
                         </div>
@@ -1224,13 +1299,13 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                 </div>
 
                 {/* Footer */}
-                <div className="px-6 py-3.5 bg-slate-100 border-t border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                <div className="px-6 py-3.5 bg-slate-100 dark:bg-slate-950/80 border-t border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
                   {rawExtractedText ? (
                     <button
                       type="button"
                       onClick={handleDeepAiScan}
                       disabled={isAiScanning}
-                      className="px-3.5 py-2 bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-700 text-xs font-bold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
+                      className="px-3.5 py-2 bg-purple-50 dark:bg-purple-950/60 hover:bg-purple-100 dark:hover:bg-purple-900/60 border border-purple-200 dark:border-purple-700/60 text-purple-700 dark:text-purple-200 text-xs font-bold rounded-xl flex items-center gap-1.5 transition-colors cursor-pointer"
                     >
                       {isAiScanning ? (
                         <>
@@ -1239,7 +1314,7 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
                         </>
                       ) : (
                         <>
-                          <Sparkles className="w-3.5 h-3.5 text-purple-600" />
+                          <Sparkles className="w-3.5 h-3.5 text-purple-600 dark:text-purple-400" />
                           <span>AI orqali hujjatdan qidirish</span>
                         </>
                       )}
@@ -1262,10 +1337,10 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-between">
-          <div className="text-xs text-slate-500">
+        <div className="px-6 py-4 border-t border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/80 flex items-center justify-between">
+          <div className="text-xs text-slate-500 dark:text-slate-400">
             {validStudentsCount > 0 ? (
-              <span className="font-semibold text-blue-700">
+              <span className="font-semibold text-blue-700 dark:text-blue-400">
                 ✅ {validStudentsCount} ta o'quvchi tayyorlandi (Coursera emaillari avtomatik biriktiriladi)
               </span>
             ) : (
@@ -1277,7 +1352,7 @@ export const BulkStudentUploadModal: React.FC<BulkStudentUploadModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
+              className="px-4 py-2 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold rounded-xl transition-colors cursor-pointer"
             >
               Bekor qilish
             </button>

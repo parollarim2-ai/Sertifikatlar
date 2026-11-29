@@ -347,7 +347,7 @@ export const ClassLiquidGlassStrip: React.FC<ClassLiquidGlassStripProps> = ({
               <span className="liquid-r1">
                 <span className="liquid-n">
                   {c.raw.isExternalSchool && (
-                    <span className="text-[9px] font-black text-rose-600 mr-1 bg-rose-50 px-1 py-0.2 rounded border border-rose-300">bm</span>
+                    <span className="text-[9px] font-black text-rose-600 dark:text-rose-300 mr-1 bg-rose-50 dark:bg-rose-950/60 px-1 py-0.2 rounded border border-rose-300 dark:border-rose-700/60">bm</span>
                   )}
                   {nb(c.name)}
                 </span>
@@ -379,38 +379,38 @@ export const ClassLiquidGlassStrip: React.FC<ClassLiquidGlassStripProps> = ({
                   {nb(selectedClass.name)}
                 </div>
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-xs font-bold text-slate-900 truncate">
+                  <span className="text-xs font-bold text-slate-900 dark:text-white truncate">
                     {selectedClass.teacher}
                   </span>
-                  <span className="text-[10px] text-blue-700 font-semibold px-1 py-0.2 rounded bg-blue-50 border border-blue-200">
+                  <span className="text-[10px] text-blue-700 dark:text-sky-300 font-semibold px-1 py-0.2 rounded bg-blue-50 dark:bg-sky-950/60 border border-blue-200 dark:border-sky-700/60">
                     Rahbar
                   </span>
                 </div>
-                <span className="text-slate-300 hidden sm:inline">•</span>
-                <div className="text-xs text-slate-600 font-medium hidden sm:flex items-center gap-1">
-                  <span className="font-bold text-slate-900">{selectedClass.total}</span> o'quvchi
-                  <span className="text-slate-400">/</span>
-                  <span className="font-bold text-emerald-700">{selectedClass.certified} tayyor</span>
-                  <span className="text-[11px] font-mono text-slate-500">({selectedClass.percent}%)</span>
+                <span className="text-slate-300 dark:text-slate-600 hidden sm:inline">•</span>
+                <div className="text-xs text-slate-600 dark:text-slate-300 font-medium hidden sm:flex items-center gap-1">
+                  <span className="font-bold text-slate-900 dark:text-white">{selectedClass.total}</span> o'quvchi
+                  <span className="text-slate-400 dark:text-slate-500">/</span>
+                  <span className="font-bold text-emerald-700 dark:text-emerald-400">{selectedClass.certified} tayyor</span>
+                  <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400">({selectedClass.percent}%)</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => onOpenPaymentModal(selectedClass.raw)}
                   className={`px-2 py-0.5 rounded-lg text-[11px] font-bold flex items-center gap-1 cursor-pointer border ${
                     selectedClass.debt > 0
-                      ? 'bg-amber-50 text-amber-900 border-amber-300'
-                      : 'bg-emerald-50 text-emerald-900 border-emerald-300'
+                      ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-200 border-amber-300 dark:border-amber-700/60'
+                      : 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700/60'
                   }`}
                   title="To'lov holatini ko'rish yoki kiritish"
                 >
-                  <span className={`w-1.5 h-1.5 rounded-full ${selectedClass.debt > 0 ? 'bg-amber-600' : 'bg-emerald-600'}`} />
+                  <span className={`w-1.5 h-1.5 rounded-full ${selectedClass.debt > 0 ? 'bg-amber-600 dark:bg-amber-400' : 'bg-emerald-600 dark:bg-emerald-400'}`} />
                   <span>{selectedClass.debt > 0 ? `${fmt(selectedClass.debt)} so'm qarz` : "To'langan ✅"}</span>
                 </button>
 
                 <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${
                   selectedClass.raw.projectType === 'developer'
-                    ? 'bg-purple-100 text-purple-800 border-purple-300'
-                    : 'bg-blue-100 text-blue-800 border-blue-300'
+                    ? 'bg-purple-100 dark:bg-purple-950/60 text-purple-800 dark:text-purple-200 border-purple-300 dark:border-purple-700/60'
+                    : 'bg-blue-100 dark:bg-blue-950/60 text-blue-800 dark:text-sky-200 border-blue-300 dark:border-sky-700/60'
                 }`}>
                   {selectedClass.raw.projectType === 'developer' ? '💡 5M AI Yetakchi (7k)' : "🚀 1M Promter (5k)"}
                 </span>
@@ -453,7 +453,7 @@ export const ClassLiquidGlassStrip: React.FC<ClassLiquidGlassStripProps> = ({
                     handleButtonRipple(e);
                     onEditClass(selectedClass.raw);
                   }}
-                  className="px-2.5 py-1 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                  className="px-2.5 py-1 bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
                   title="Sinf parametrlari, yo'nalishi va sertifikat sanalarini tekshirish"
                 >
                   <Settings className="w-3 h-3 text-cyan-300" />
@@ -479,17 +479,17 @@ export const ClassLiquidGlassStrip: React.FC<ClassLiquidGlassStripProps> = ({
                     handleButtonRipple(e);
                     onOpenBulkUploadModal(selectedClass.id);
                   }}
-                  className="px-2.5 py-1 bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
+                  className="px-2.5 py-1 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border border-slate-300 dark:border-slate-600 rounded-lg text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer"
                   title="Shu sinfga yangi o'quvchi qo'shish"
                 >
-                  <UserPlus className="w-3 h-3 text-blue-600" />
+                  <UserPlus className="w-3 h-3 text-blue-600 dark:text-sky-400" />
                   <span className="hidden sm:inline">+ O'quvchi</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => onEditClass(selectedClass.raw)}
-                  className="p-1 text-slate-400 hover:text-slate-800 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="p-1 text-slate-400 hover:text-slate-800 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                   title="Sinfni tahrirlash"
                 >
                   <Edit2 className="w-3.5 h-3.5" />
@@ -498,18 +498,18 @@ export const ClassLiquidGlassStrip: React.FC<ClassLiquidGlassStripProps> = ({
                 <button
                   type="button"
                   onClick={() => onDeleteClass(selectedClass.raw)}
-                  className="p-1 text-slate-400 hover:text-rose-600 rounded-lg hover:bg-rose-50 transition-colors cursor-pointer"
+                  className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 rounded-lg hover:bg-rose-50 dark:hover:bg-rose-950/50 transition-colors cursor-pointer"
                   title="Sinfni o'chirish"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
 
-                <div className="w-[1px] h-4 bg-slate-200 mx-0.5" />
+                <div className="w-[1px] h-4 bg-slate-200 dark:bg-slate-700 mx-0.5" />
 
                 <button
                   type="button"
                   onClick={() => setShowClassDetails(false)}
-                  className="px-2 py-1 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors"
+                  className="px-2 py-1 text-slate-500 dark:text-slate-300 hover:text-slate-800 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer transition-colors"
                   title="Boshqaruv panelini yashirish (Sinf tanlangan holda qoladi)"
                 >
                   <X className="w-3.5 h-3.5 text-slate-400" />
@@ -518,28 +518,28 @@ export const ClassLiquidGlassStrip: React.FC<ClassLiquidGlassStripProps> = ({
               </div>
             </div>
           ) : (
-            <div className="flex items-center justify-between mt-2 mb-1 px-3 py-1 rounded-xl bg-blue-50/70 border border-blue-200 text-xs text-blue-900">
+            <div className="flex items-center justify-between mt-2 mb-1 px-3 py-1 rounded-xl bg-blue-50/70 dark:bg-slate-900/80 border border-blue-200 dark:border-slate-700/80 text-xs text-blue-900 dark:text-slate-200">
               <div className="flex items-center gap-2">
-                <span className="w-2 h-2 rounded-full bg-blue-600" />
+                <span className="w-2 h-2 rounded-full bg-blue-600 dark:bg-sky-400" />
                 <span>Faol sinf: <strong>{nb(selectedClass.name)}</strong> ({selectedClass.teacher})</span>
-                <span className="text-slate-400 hidden sm:inline">•</span>
-                <span className="text-slate-500 hidden sm:inline">{selectedClass.total} o'quvchi ({selectedClass.certified} tayyor)</span>
+                <span className="text-slate-400 dark:text-slate-600 hidden sm:inline">•</span>
+                <span className="text-slate-500 dark:text-slate-400 hidden sm:inline">{selectedClass.total} o'quvchi ({selectedClass.certified} tayyor)</span>
               </div>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setShowClassDetails(true)}
-                  className="px-2 py-0.5 rounded-lg bg-white hover:bg-blue-100 text-blue-700 font-bold border border-blue-200 text-[11px] flex items-center gap-1 cursor-pointer transition-colors"
+                  className="px-2 py-0.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-blue-100 dark:hover:bg-slate-700 text-blue-700 dark:text-sky-300 font-bold border border-blue-200 dark:border-slate-600 text-[11px] flex items-center gap-1 cursor-pointer transition-colors"
                   title="Sinf boshqaruv amallarini ko'rsatish"
                 >
                   <span>Amallar paneli</span>
                   <ChevronDown className="w-3 h-3" />
                 </button>
-                <span className="text-slate-300">|</span>
+                <span className="text-slate-300 dark:text-slate-700">|</span>
                 <button
                   type="button"
                   onClick={handleResetToAll}
-                  className="text-[11px] text-slate-500 hover:text-slate-800 hover:underline cursor-pointer"
+                  className="text-[11px] text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white hover:underline cursor-pointer"
                   title="Barcha sinflar ro'yxatiga qaytish"
                 >
                   Barcha sinflar

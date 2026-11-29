@@ -3,7 +3,7 @@ import path from 'path';
 import crypto from 'crypto';
 import express from 'express';
 import { createServer as createViteServer } from 'vite';
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI, Type, ThinkingLevel } from '@google/genai';
 import puppeteerExtra from 'puppeteer-extra';
 import StealthPlugin from 'puppeteer-extra-plugin-stealth';
 import type { Browser } from 'puppeteer';
@@ -450,7 +450,10 @@ async function startServer() {
         });
       }
 
-      const ai = new GoogleGenAI({ apiKey });
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      });
       const prompt = `Siz O'zbekiston maktab hujjatlarini (ERP, Kundalik, Excel jurnallari, Word jadvallari, eMaktab ro'yxatlari) o'ta yuqori aniqlikda tahlil qiluvchi mutaxassis yordamchisiz.
 Quyida maktab hujjati (${fileName || 'maktab_hujjati'}) matni keltirilgan.
 Iltimos, ushbu matndan HAR BIR o'quvchining to'liq ma'lumotlarini (Familiya-Ism, Tug'ilgan sana, Pasport yoki Metrika) aniq ajratib oling va sof JSON formatida qaytaring:
@@ -459,6 +462,8 @@ QAT'IY QOIDALAR (BU QOIDALARGA 100% AMAL QILISH SHART):
 0. QAT'IY TALAB: ASLO SOXTA, O'YLAB TOPILGAN YOKI NAMUNA ISMLARNI QO'SHMANG! Faqat matnda real mavjud o'quvchilarni o'z joyida oling!
    - Ota-onaning ismini (ota-onasi, otasi, onasi, vasiysi) o'quvchining ismi deb olmang!
 1. "fullName": FAQAT o'quvchining Familiyasi, Ismi va Sharifi bo'lishi shart! (Masalan: "Abdurasulov Fayzulloh Abdurahim o'g'li", "Topvoldiyeva Munisaxon Hojiakbar qizi", "Hamidov Hadyatilloh Hikmatilloh o'g'li").
+   - AGAR HUJJATDA ISMLAR KIRILL ALIFBOSIDA YOZILGAN BO'LSA ("Абдумажидова Шаҳноза Аҳатовна", "Ўктамова Бахтиёрхон"), ULARNI ALBATTA O'ZBEK LOTIN ALIFBOSIGA TO'G'RI TRANSLITERATSIYA QILIB QAYTARING ("Abdumajidova Shahnoza Ahatovna", "O'ktamova Baxtiyorxon")!
+   - "Jami o'quvchilar", "Jami", "Итого", "Всего" kabi jadval yig'indi qatorlarini ASLO o'quvchi sifatida qo'shmang!
    - QAT'IY TAQIQLANADI: O'quvchining yashash manzili (viloyat, tuman, shahar, qishloq, mahalla, ko'cha, uy raqami), telefon raqamlari, ota-onasi, jinsi, maktab raqami kabi qo'shimcha ma'lumotlarni ASLO fullName maydoniga qo'shmang!
    - Pasport yoki metrika ma'lumotlarini ham fullName ga qo'shmang, ularni passportOrId maydoniga ajrating!
 2. "birthDate": O'quvchining tug'ilgan sanasi ("DD.MM.YYYY" formatida, masalan: "18.03.2011", "05.04.2008"). Agar hujjatda sana bo'lsa, uni albatta toping va "DD.MM.YYYY" formatiga keltiring! Agar mutlaqo topilmasa, bo'sh satr "" qoldiring.
@@ -472,7 +477,7 @@ Hujjat matni:
 ${textContent.slice(0, 30000)}
 """
 
-Qaytaring faqat toza JSON formatida (hech qanday markdown belgisiz, faqat JSON):
+Qaytaring faqat toza JSON formatida:
 {
   "detectedClassName": "...",
   "detectedTeacherName": "...",
@@ -481,30 +486,86 @@ Qaytaring faqat toza JSON formatida (hech qanday markdown belgisiz, faqat JSON):
   ]
 }`;
 
-      const candidateModels = ['gemini-2.5-flash', 'gemini-3.8-flash', 'gemini-3.1-flash-lite'];
+      const attempts: Array<{ model: string; timeoutMs: number; delayBeforeMs?: number }> = [
+        { model: 'gemini-3.1-flash-lite', timeoutMs: 10000 },
+        { model: 'gemini-4-hydrogen', timeoutMs: 12000 },
+        { model: 'gemini-3.1-flash-lite', timeoutMs: 10000, delayBeforeMs: 600 },
+      ];
       let rawOutput = '';
-      for (const modelName of candidateModels) {
+      let usedModel = '';
+      let lastErrorMsg = '';
+      for (const attempt of attempts) {
+        if (attempt.delayBeforeMs) {
+          await new Promise(r => setTimeout(r, attempt.delayBeforeMs));
+        }
         try {
           const response = await Promise.race([
             ai.models.generateContent({
-              model: modelName,
+              model: attempt.model,
               contents: prompt,
+              config: {
+                thinkingConfig: {
+                  thinkingLevel: attempt.model === 'gemini-3.1-flash-lite' ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW,
+                },
+                responseMimeType: 'application/json',
+                responseSchema: {
+                  type: Type.OBJECT,
+                  properties: {
+                    detectedClassName: { type: Type.STRING },
+                    detectedTeacherName: { type: Type.STRING },
+                    students: {
+                      type: Type.ARRAY,
+                      items: {
+                        type: Type.OBJECT,
+                        properties: {
+                          fullName: { type: Type.STRING },
+                          birthDate: { type: Type.STRING },
+                          passportOrId: { type: Type.STRING },
+                        },
+                        required: ['fullName'],
+                      },
+                    },
+                  },
+                  required: ['students'],
+                },
+              },
             }),
             new Promise<never>((_, reject) =>
-              setTimeout(() => reject(new Error('AI request timeout (30s)')), 30000)
+              setTimeout(() => reject(new Error(`AI request timeout (${attempt.timeoutMs / 1000}s)`)), attempt.timeoutMs)
             ),
           ]);
           if (response && response.text) {
             rawOutput = response.text;
+            usedModel = attempt.model;
             break;
           }
         } catch (modelErr: any) {
-          console.warn(`Model ${modelName} error:`, modelErr.message || modelErr);
+          lastErrorMsg = modelErr?.message || String(modelErr);
+          console.warn(`Model ${attempt.model} error:`, lastErrorMsg);
+          // Do not retry auth/invalid key errors
+          if (/403|PERMISSION_DENIED|API_KEY_INVALID/i.test(lastErrorMsg)) {
+            break;
+          }
         }
       }
 
       if (!rawOutput) {
-        throw new Error("Barcha AI modellari band yoki javob bermadi");
+        const isOverloaded = /503|UNAVAILABLE|high demand|overloaded/i.test(lastErrorMsg);
+        const isRateLimit = /429|RESOURCE_EXHAUSTED/i.test(lastErrorMsg);
+        const isAuth = /403|PERMISSION_DENIED|API_KEY_INVALID/i.test(lastErrorMsg);
+        const friendlyMessage = isAuth
+          ? "Gemini API kalitida ruxsat xatoligi. Settings > Secrets bo'limini tekshiring."
+          : isRateLimit
+          ? "AI xizmati so'rovlar limitiga yetdi (429). Birozdan so'ng qayta urinib ko'ring."
+          : isOverloaded
+          ? "AI serveri hozir band (503). Bir necha soniyadan so'ng qayta urinib ko'ring."
+          : "AI modelidan javob olib bo'lmadi, lokal algoritm ishlatiladi.";
+
+        return res.status(isRateLimit ? 429 : isOverloaded ? 503 : 502).json({
+          fallback: true,
+          error: friendlyMessage,
+          message: friendlyMessage,
+        });
       }
       const cleanJson = rawOutput.replace(/```json/gi, '').replace(/```/g, '').trim();
       const parsedData = JSON.parse(cleanJson);
@@ -525,14 +586,16 @@ Qaytaring faqat toza JSON formatida (hech qanday markdown belgisiz, faqat JSON):
 
       return res.json({
         success: true,
+        model: usedModel,
         detectedClassName: parsedData.detectedClassName || '',
         detectedTeacherName: parsedData.detectedTeacherName || '',
         students: sanitizedStudents,
       });
-    } catch (error) {
+    } catch (error: any) {
       console.error("AI Document parse error:", error);
-      return res.status(200).json({ 
+      return res.status(500).json({ 
         fallback: true, 
+        error: error?.message || "AI hujjat tahlilida xatolik",
         message: "AI orqali tahlil qilishda nosozlik bo'ldi, lokal algoritm ishlatiladi" 
       });
     }
@@ -556,7 +619,10 @@ Qaytaring faqat toza JSON formatida (hech qanday markdown belgisiz, faqat JSON):
         });
       }
 
-      const ai = new GoogleGenAI({ apiKey });
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      });
 
       // Clean base64 strings and build parts
       const inlineParts: any[] = [];
@@ -632,7 +698,7 @@ FAQAT SOF JSON FORMATIDA QAYTARING (hech qanday markdown kod blokisiz, faqat JSO
         ]
       };
 
-      const candidateModels = ['gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.1-flash-lite'];
+      const candidateModels = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
       let rawOutput = '';
       let usedModel = '';
 
@@ -642,9 +708,15 @@ FAQAT SOF JSON FORMATIDA QAYTARING (hech qanday markdown kod blokisiz, faqat JSO
             ai.models.generateContent({
               model: modelName,
               contents: contents,
+              config: {
+                thinkingConfig: {
+                  thinkingLevel: modelName === 'gemini-3.1-flash-lite' ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW,
+                },
+                responseMimeType: 'application/json',
+              },
             }),
             new Promise<never>((_, reject) =>
-              setTimeout(() => reject(new Error('Gemini Vision timeout (40s)')), 40000)
+              setTimeout(() => reject(new Error('Gemini Vision timeout (25s)')), 25000)
             ),
           ]);
 
@@ -902,8 +974,10 @@ FAQAT SOF JSON FORMATIDA QAYTARING (hech qanday markdown kod blokisiz, faqat JSO
         });
       }
 
-      // Call Gemini 3.8 Flash model
-      const ai = new GoogleGenAI({ apiKey });
+      const ai = new GoogleGenAI({
+        apiKey,
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      });
       const prompt = `Siz "Bir Million O'zbek Dasturchilari" maktab sertifikat platformasining rasmiy, nihoyatda aqlli, odobli va sodiq ovozli sun'iy intellekt yordamchisisiz.
 Foydalanuvchi sizning buyurtmangiz/rahbaringiz bo'lib, unga doimo samimiy, oliyjanob ("Oliy hazrat, ...") uslubda o'zbek tilida tabiiy ovoz bilan javob berasiz.
 
@@ -969,7 +1043,7 @@ Javobni FAQAT toza JSON formatida qaytaring:
   "nextConversationState": "idle" | "waiting_file_confirmation" | "waiting_file_upload" | "waiting_fill_incomplete"
 }`;
 
-      const candidateModels = ['gemini-3.8-flash', 'gemini-flash-latest'];
+      const candidateModels = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
       let rawOutput = '';
       for (const modelName of candidateModels) {
         try {
@@ -977,9 +1051,15 @@ Javobni FAQAT toza JSON formatida qaytaring:
             ai.models.generateContent({
               model: modelName,
               contents: prompt,
+              config: {
+                thinkingConfig: {
+                  thinkingLevel: modelName === 'gemini-3.1-flash-lite' ? ThinkingLevel.MINIMAL : ThinkingLevel.LOW,
+                },
+                responseMimeType: 'application/json',
+              },
             }),
             new Promise<never>((_, reject) =>
-              setTimeout(() => reject(new Error('AI request timeout (3.5s)')), 3500)
+              setTimeout(() => reject(new Error('AI request timeout (4.5s)')), 4500)
             ),
           ]);
           if (response && response.text) {
@@ -1494,7 +1574,7 @@ Extract:
 3. "recipientName": the student name printed on the certificate if visible, else null.`,
       });
 
-      const models = ['gemini-2.5-flash', 'gemini-3.1-flash-lite', 'gemini-4-hydrogen'];
+      const models = ['gemini-4-hydrogen', 'gemini-3.1-flash-lite'];
       for (const model of models) {
         try {
           const resp = await Promise.race([

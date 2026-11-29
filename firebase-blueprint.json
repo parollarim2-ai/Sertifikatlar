@@ -52,7 +52,8 @@
         "devCertificateDateVerified": { "type": "boolean" },
         "devCertificateDateSource": { "type": "string" },
         "devCertificateDateCheckedAt": { "type": "string" },
-        "createdAt": { "type": "string" }
+        "createdAt": { "type": "string" },
+        "sortOrder": { "type": "number" }
       },
       "required": ["fullName", "classId", "status"]
     },

@@ -99,16 +99,16 @@ export const AnimatedGlassSearchInput: React.FC<AnimatedGlassSearchInputProps> =
           style={{ left: `${activeKeyPop.clientX}px` }}
           className="absolute -top-14 -translate-x-1/2 pointer-events-none z-30 transition-transform duration-75 ease-out select-none"
         >
-          <div className="relative px-3.5 py-2 min-w-[38px] h-[46px] rounded-2xl flex flex-col items-center justify-center bg-white/85 backdrop-blur-md border border-white/90 shadow-[0_8px_24px_-4px_rgba(37,99,235,0.35),0_2px_6px_rgba(0,0,0,0.08),inset_0_1px_1px_#ffffff] text-blue-900 font-black animate-samsung-pop">
+          <div className="relative px-3.5 py-2 min-w-[38px] h-[46px] rounded-2xl flex flex-col items-center justify-center bg-white/85 dark:bg-slate-900/90 backdrop-blur-md border border-white/90 dark:border-sky-500/40 shadow-[0_8px_24px_-4px_rgba(37,99,235,0.35),0_2px_6px_rgba(0,0,0,0.08),inset_0_1px_1px_#ffffff] text-blue-900 dark:text-sky-300 font-black animate-samsung-pop">
             <span className="text-xl sm:text-2xl font-mono leading-none tracking-tight">
               {activeKeyPop.char}
             </span>
-            <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-white/85 border-r border-b border-white/90 rotate-45 rounded-xs" />
+            <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-white/85 dark:bg-slate-900/90 border-r border-b border-white/90 dark:border-sky-500/40 rotate-45 rounded-xs" />
           </div>
         </div>
       )}
 
-      <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3 pointer-events-none" />
+      <Search className="w-4 h-4 text-slate-400 dark:text-slate-500 absolute left-3.5 top-3 pointer-events-none" />
 
       <input
         ref={inputRef}
@@ -118,7 +118,7 @@ export const AnimatedGlassSearchInput: React.FC<AnimatedGlassSearchInputProps> =
         onKeyDown={enableKeyPop ? handleKeyDown : undefined}
         onKeyUp={enableKeyPop ? handleKeyUp : undefined}
         onChange={e => onChange(e.target.value)}
-        className="w-full pl-10 pr-9 py-2 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-xs sm:text-sm font-medium focus:outline-none focus:bg-white focus:border-blue-700 transition-colors shadow-2xs"
+        className="w-full pl-10 pr-9 py-2 bg-slate-50 dark:bg-slate-950/75 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 text-xs sm:text-sm font-medium focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-blue-700 dark:focus:border-sky-500 transition-colors shadow-2xs"
       />
 
       {value && (
@@ -128,7 +128,7 @@ export const AnimatedGlassSearchInput: React.FC<AnimatedGlassSearchInputProps> =
             onChange('');
             inputRef.current?.focus();
           }}
-          className="absolute right-2.5 top-2.5 p-0.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-200 transition-colors"
+          className="absolute right-2.5 top-2.5 p-0.5 rounded-lg text-slate-400 hover:text-slate-600 dark:hover:text-white hover:bg-slate-200 dark:hover:bg-slate-800 transition-colors"
           title="Tozalash"
         >
           <X className="w-4 h-4" />

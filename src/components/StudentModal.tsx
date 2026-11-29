@@ -68,7 +68,7 @@ interface StudentModalProps {
   isOpen: boolean;
   initialFocusField?: 'passport' | 'name' | 'email';
   onClose: () => void;
-  onSave: (updatedStudent: Student) => void;
+  onSave: (updatedStudent: Student, keepModalOpen?: boolean) => void;
   onDelete?: (studentId: string) => void;
 }
 
@@ -129,6 +129,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
   };
 
   const handleRegisterCourseraDirect = async () => {
+    if (!isAdmin) return;
     if (!formData.fullName || !formData.assignedEmail) {
       setCourseraNotice("⚠️ O'quvchi F.I.SH va biriktirilgan Gmail pochtasi kiritilmagan!");
       return;
@@ -231,6 +232,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
   };
 
   const handleSolveCourseraQuizzesDirect = async () => {
+    if (!isAdmin) return;
     if (!formData.assignedEmail || !formData.assignedEmail.includes('@')) {
       setQuizNotice("⚠️ Avval o'quvchiga email biriktirilishi va Coursera hisobi ochilgan bo'lishi lozim!");
       return;
@@ -341,7 +343,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
     }
   }, [student, classGroup]);
 
-  if (!isOpen || !student) return null;
+  if (!isOpen || !student || !isAdmin) return null;
 
   const currentTrack: 'ai' | 'developer' =
     classGroup?.projectType === 'developer' || formData.projectType === 'developer' ? 'developer' : 'ai';
@@ -478,6 +480,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!isAdmin) return;
 
     if (hasStrictBlockingConflict) {
       return;
@@ -547,30 +550,30 @@ export const StudentModal: React.FC<StudentModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in overflow-y-auto">
-      <div className="relative w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden my-6 border border-slate-300">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 dark:bg-slate-950/75 backdrop-blur-xs animate-fade-in overflow-y-auto">
+      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 rounded-2xl shadow-2xl overflow-hidden my-6 border border-slate-300 dark:border-slate-700/80">
         
         {/* Quick Copied Floating Toast without OK button */}
         {quickCopiedField && (
-          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 bg-slate-900/90 backdrop-blur-md text-white rounded-xl text-xs font-semibold shadow-xl flex items-center gap-1.5 animate-scale-up">
+          <div className="absolute top-3 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 bg-slate-900/90 dark:bg-slate-800/95 backdrop-blur-md text-white rounded-xl text-xs font-semibold shadow-xl flex items-center gap-1.5 animate-scale-up border border-white/10">
             <Check className="w-3.5 h-3.5 text-emerald-400" />
             <span>{quickCopiedField} buferga nusxalandi</span>
           </div>
         )}
 
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 text-blue-800 flex items-center justify-center font-bold text-base flex-shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-blue-950/70 border border-blue-200 dark:border-blue-700/60 text-blue-800 dark:text-sky-300 flex items-center justify-center font-bold text-base flex-shrink-0">
               {classGroup?.name || 'SF'}
             </div>
             <div>
-              <h2 className="text-lg font-bold text-slate-900 tracking-tight">{student.fullName}</h2>
-              <div className="flex items-center gap-2 text-xs text-slate-500">
+              <h2 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">{student.fullName}</h2>
+              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
                 <span>{classGroup?.name} sinfi</span>
                 <span>•</span>
                 <span>Ustoz: {classGroup?.teacherName}</span>
-                <span className="hidden sm:inline text-slate-400 font-mono text-[10px] ml-1">[ESC - yopish]</span>
+                <span className="hidden sm:inline text-slate-400 dark:text-slate-500 font-mono text-[10px] ml-1">[ESC - yopish]</span>
               </div>
             </div>
           </div>
@@ -580,7 +583,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
               <button
                 type="button"
                 onClick={() => printCertificate(formData, classGroup)}
-                className="px-3 py-1.5 text-xs font-semibold text-emerald-800 bg-emerald-50 border border-emerald-300 rounded-lg hover:bg-emerald-100 flex items-center gap-1.5 transition-colors cursor-pointer"
+                className="px-3 py-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-700/60 rounded-lg hover:bg-emerald-100 dark:hover:bg-emerald-900/60 flex items-center gap-1.5 transition-colors cursor-pointer"
                 title="Sertifikatni chop etish yoki PDF sifatida saqlash"
               >
                 <Printer className="w-3.5 h-3.5" />
@@ -589,7 +592,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
             )}
             <button
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-slate-800 rounded-lg hover:bg-slate-200 transition-colors cursor-pointer"
+              className="p-1.5 text-slate-400 hover:text-slate-800 dark:hover:text-white rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
               title="Yopish (ESC)"
             >
               <X className="w-5 h-5" />
@@ -804,19 +807,19 @@ export const StudentModal: React.FC<StudentModalProps> = ({
           )}
 
           {/* Status Badge banner */}
-          <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700/70">
             <div className="flex items-center gap-2">
-              <span className="text-xs text-slate-500 font-semibold uppercase tracking-wider">Holat:</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400 font-semibold uppercase tracking-wider">Holat:</span>
               {formData.hasError ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-full bg-rose-50 text-rose-800 border border-rose-200">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-full bg-rose-50 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-700/60">
                   <AlertTriangle className="w-3.5 h-3.5" /> XATOLIK / MUAMMO BOR
                 </span>
               ) : formData.certificateLink ? (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-full bg-emerald-50 dark:bg-emerald-950/70 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-700/60">
                   <CheckCircle2 className="w-3.5 h-3.5" /> SERTIFIKAT TAYYOR
                 </span>
               ) : (
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-full bg-slate-200 text-slate-700">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200">
                   KUTILMOQDA
                 </span>
               )}
@@ -832,10 +835,10 @@ export const StudentModal: React.FC<StudentModalProps> = ({
               className={`text-xs px-3 py-1.5 rounded-lg border font-semibold transition-all flex items-center gap-1.5 cursor-pointer ${
                 isProblemMode
                   ? 'bg-rose-700 text-white border-rose-800 shadow-xs'
-                  : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
+                  : 'bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-200 border-slate-300 dark:border-slate-600 hover:bg-slate-50 dark:hover:bg-slate-700'
               }`}
             >
-              <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
+              <AlertTriangle className={`w-3.5 h-3.5 ${isProblemMode ? 'text-white' : 'text-rose-600 dark:text-rose-400'}`} />
               {isProblemMode ? "Muammoni bekor qilish" : "Muammo / Xato deb belgilash"}
             </button>
           </div>
@@ -844,15 +847,15 @@ export const StudentModal: React.FC<StudentModalProps> = ({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
             {/* Student Full Name */}
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700 flex items-center justify-between">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
-                  <User className="w-3.5 h-3.5 text-blue-700" />
+                  <User className="w-3.5 h-3.5 text-blue-700 dark:text-sky-400" />
                   O'quvchi F.I.SH:
                 </span>
                 <button
                   type="button"
                   onClick={() => handleCopyText(formData.fullName, "Ism")}
-                  className="text-[11px] text-blue-600 hover:text-blue-800 flex items-center gap-0.5 cursor-pointer"
+                  className="text-[11px] text-blue-600 dark:text-sky-400 hover:text-blue-800 dark:hover:text-sky-300 flex items-center gap-0.5 cursor-pointer"
                 >
                   <Copy className="w-3 h-3" />
                   <span>Nusxalash</span>
@@ -862,23 +865,23 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                 type="text"
                 value={formData.fullName}
                 onChange={e => setFormData({ ...formData, fullName: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:bg-white focus:border-blue-700 focus:ring-2 focus:ring-blue-500/20"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-blue-700 dark:focus:border-sky-400 focus:ring-2 focus:ring-blue-500/20"
                 required
               />
             </div>
 
             {/* Birth Date */}
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700 flex items-center justify-between">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-blue-700" />
+                  <Calendar className="w-3.5 h-3.5 text-blue-700 dark:text-sky-400" />
                   Tug'ilgan sana:
                 </span>
                 {formData.birthDate && (
                   <button
                     type="button"
                     onClick={() => handleCopyText(formData.birthDate || '', "Tug'ilgan sana")}
-                    className="text-[11px] text-blue-600 hover:text-blue-800 flex items-center gap-0.5 cursor-pointer"
+                    className="text-[11px] text-blue-600 dark:text-sky-400 hover:text-blue-800 dark:hover:text-sky-300 flex items-center gap-0.5 cursor-pointer"
                   >
                     <Copy className="w-3 h-3" />
                     <span>Nusxalash</span>
@@ -890,20 +893,20 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                 value={formData.birthDate || ''}
                 placeholder="Masalan: 2010-04-15"
                 onChange={e => setFormData({ ...formData, birthDate: e.target.value })}
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:bg-white focus:border-blue-700 focus:ring-2 focus:ring-blue-500/20"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-blue-700 dark:focus:border-sky-400 focus:ring-2 focus:ring-blue-500/20"
               />
             </div>
 
             {/* Passport or Certificate ID */}
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700 flex items-center justify-between">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
-                  <FileText className="w-3.5 h-3.5 text-blue-700" />
+                  <FileText className="w-3.5 h-3.5 text-blue-700 dark:text-sky-400" />
                   Pasport seriya / Metrika ID:
                 </span>
                 {formData.passportOrId && (
-                  <span className="text-[11px] text-slate-500 font-normal">
-                    Faqat raqami: <strong className="text-slate-800 font-mono">{extractPassportDigits(formData.passportOrId)}</strong>
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400 font-normal">
+                    Faqat raqami: <strong className="text-slate-800 dark:text-slate-200 font-mono">{extractPassportDigits(formData.passportOrId)}</strong>
                   </span>
                 )}
               </label>
@@ -913,9 +916,9 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                 value={formData.passportOrId || ''}
                 placeholder="Masalan: I-FR 1234567 yoki AA1234567"
                 onChange={e => setFormData({ ...formData, passportOrId: e.target.value.toUpperCase() })}
-                className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 focus:outline-none focus:bg-white focus:border-blue-700 focus:ring-2 focus:ring-blue-500/20 uppercase font-mono shadow-xs"
+                className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-900 dark:text-white focus:outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-blue-700 dark:focus:border-sky-400 focus:ring-2 focus:ring-blue-500/20 uppercase font-mono shadow-xs"
               />
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 1 marta bosilganda faqat 7 talik raqam nusxalanadi. O'zgartirish yoki Ctrl+A qilib nusxalashda to'liq seriya (I-FR bilan) olinadi.
               </p>
             </div>
@@ -924,9 +927,9 @@ export const StudentModal: React.FC<StudentModalProps> = ({
             {(formData.birthDate || formData.passportOrId) && (() => {
               const m = parseMetrikaComponents(formData.birthDate, formData.passportOrId);
               return (
-                <div className="md:col-span-2 p-2.5 rounded-xl bg-purple-50/70 border border-purple-200 flex flex-wrap items-center justify-between gap-2 animate-fade-in">
-                  <span className="text-[11px] font-bold text-purple-900 flex items-center gap-1.5">
-                    <FileText className="w-3.5 h-3.5 text-purple-700 flex-shrink-0" />
+                <div className="md:col-span-2 p-2.5 rounded-xl bg-purple-50/70 dark:bg-purple-950/35 border border-purple-200 dark:border-purple-700/60 flex flex-wrap items-center justify-between gap-2 animate-fade-in">
+                  <span className="text-[11px] font-bold text-purple-900 dark:text-purple-200 flex items-center gap-1.5">
+                    <FileText className="w-3.5 h-3.5 text-purple-700 dark:text-purple-300 flex-shrink-0" />
                     <span>Metrika bo'yicha alohida nusxalash:</span>
                   </span>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -934,36 +937,36 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                       <button
                         type="button"
                         onClick={() => handleCopyText(m.formattedDate, "Tug'ilgan sana")}
-                        className="px-2 py-1 rounded-lg bg-white hover:bg-indigo-50 border border-indigo-300 text-indigo-950 text-xs font-mono font-bold flex items-center gap-1 cursor-pointer transition-all shadow-2xs hover:scale-105 active:scale-95"
+                        className="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 hover:bg-indigo-50 dark:hover:bg-indigo-950/60 border border-indigo-300 dark:border-indigo-700/60 text-indigo-950 dark:text-indigo-200 text-xs font-mono font-bold flex items-center gap-1 cursor-pointer transition-all shadow-2xs hover:scale-105 active:scale-95"
                         title="Faqat tug'ilgan sanani nusxalash (02.06.2011)"
                       >
-                        <span className="text-[10px] text-indigo-500 font-sans font-medium">Sana:</span>
+                        <span className="text-[10px] text-indigo-500 dark:text-indigo-400 font-sans font-medium">Sana:</span>
                         <span>{m.formattedDate}</span>
-                        <Copy className="w-2.5 h-2.5 text-indigo-600" />
+                        <Copy className="w-2.5 h-2.5 text-indigo-600 dark:text-indigo-400" />
                       </button>
                     )}
                     {m.number && (
                       <button
                         type="button"
                         onClick={() => handleCopyText(m.number, "Metrika raqami")}
-                        className="px-2 py-1 rounded-lg bg-white hover:bg-purple-50 border border-purple-300 text-purple-950 text-xs font-mono font-bold flex items-center gap-1 cursor-pointer transition-all shadow-2xs hover:scale-105 active:scale-95"
+                        className="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 hover:bg-purple-50 dark:hover:bg-purple-950/60 border border-purple-300 dark:border-purple-700/60 text-purple-950 dark:text-purple-200 text-xs font-mono font-bold flex items-center gap-1 cursor-pointer transition-all shadow-2xs hover:scale-105 active:scale-95"
                         title="Faqat metrika raqamini nusxalash (masalan: 0539632)"
                       >
-                        <span className="text-[10px] text-purple-500 font-sans font-medium">Raqam:</span>
+                        <span className="text-[10px] text-purple-500 dark:text-purple-400 font-sans font-medium">Raqam:</span>
                         <span>{m.number}</span>
-                        <Copy className="w-2.5 h-2.5 text-purple-600" />
+                        <Copy className="w-2.5 h-2.5 text-purple-600 dark:text-purple-400" />
                       </button>
                     )}
                     {m.series && (
                       <button
                         type="button"
                         onClick={() => handleCopyText(m.series, "Metrika seriyasi")}
-                        className="px-2 py-1 rounded-lg bg-white hover:bg-pink-50 border border-pink-300 text-pink-950 text-xs font-mono font-bold flex items-center gap-1 cursor-pointer transition-all shadow-2xs hover:scale-105 active:scale-95"
+                        className="px-2 py-1 rounded-lg bg-white dark:bg-slate-800 hover:bg-pink-50 dark:hover:bg-pink-950/60 border border-pink-300 dark:border-pink-700/60 text-pink-950 dark:text-pink-200 text-xs font-mono font-bold flex items-center gap-1 cursor-pointer transition-all shadow-2xs hover:scale-105 active:scale-95"
                         title="Faqat metrika seriyasini nusxalash (masalan: I-FR)"
                       >
-                        <span className="text-[10px] text-pink-500 font-sans font-medium">Seriya:</span>
+                        <span className="text-[10px] text-pink-500 dark:text-pink-400 font-sans font-medium">Seriya:</span>
                         <span>{m.series}</span>
-                        <Copy className="w-2.5 h-2.5 text-pink-600" />
+                        <Copy className="w-2.5 h-2.5 text-pink-600 dark:text-pink-400" />
                       </button>
                     )}
                     {/* 4. Ketma-ket Win+V uchun maxsus tugma */}
@@ -981,10 +984,10 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                       <button
                         type="button"
                         onClick={() => handleCopyText(m.combined, "Barchasi ketma-ket")}
-                        className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-all"
+                        className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-all"
                         title="Barchasini ketma-ket nusxalash (02.06.2011 0539632 I-FR)"
                       >
-                        <Copy className="w-2.5 h-2.5 text-slate-600" />
+                        <Copy className="w-2.5 h-2.5 text-slate-600 dark:text-slate-400" />
                         <span>Barchasi</span>
                       </button>
                     )}
@@ -996,16 +999,16 @@ export const StudentModal: React.FC<StudentModalProps> = ({
             {/* Email or Developer Login allocation */}
             {isDeveloperMode ? (
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700 flex items-center justify-between">
-                  <span className="flex items-center gap-1.5 font-bold text-purple-900">
-                    <Key className="w-3.5 h-3.5 text-purple-700" />
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between">
+                  <span className="flex items-center gap-1.5 font-bold text-purple-900 dark:text-purple-300">
+                    <Key className="w-3.5 h-3.5 text-purple-700 dark:text-purple-400" />
                     Biriktirilgan Login (omp.aistudy.uz / 5M AI Yetakchilari):
                   </span>
                   {formData.assignedLogin && (
                     <button
                       type="button"
                       onClick={() => handleCopyText(formData.assignedLogin || '', "Login")}
-                      className="text-[11px] text-purple-600 hover:text-purple-800 flex items-center gap-0.5 cursor-pointer font-bold"
+                      className="text-[11px] text-purple-600 dark:text-purple-400 hover:text-purple-800 dark:hover:text-purple-300 flex items-center gap-0.5 cursor-pointer font-bold"
                     >
                       <Copy className="w-3 h-3" />
                       <span>Nusxalash</span>
@@ -1018,17 +1021,16 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                     value={formData.assignedLogin || ''}
                     placeholder="familya_ism"
                     onChange={e => {
-                      const cleanVal = e.target.value.toLowerCase().replace(/[^a-z0-9_]/g, '');
-                      const updated: Student = { ...formData, assignedLogin: cleanVal, projectType: 'developer' };
-                      setFormData(updated);
-                      onSave(updated);
+                      const cleanVal = e.target.value.replace(/\s+/g, '').replace(/[^a-zA-Z0-9_.-]/g, '');
+                      setFormData(prev => ({ ...prev, assignedLogin: cleanVal, projectType: 'developer' }));
                     }}
-                    className="flex-1 px-3 py-2 text-sm bg-white border border-purple-300 rounded-lg text-purple-950 font-mono font-bold focus:outline-none focus:bg-white focus:border-purple-700 focus:ring-2 focus:ring-purple-500/20"
+                    className="flex-1 px-3 py-2 text-sm bg-white dark:bg-slate-800 border border-purple-300 dark:border-purple-600 rounded-lg text-purple-950 dark:text-purple-200 font-mono font-bold focus:outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-purple-700 focus:ring-2 focus:ring-purple-500/20"
                   />
                   {!formData.assignedLogin ? (
                     <button
                       type="button"
                       onClick={() => {
+                        if (!isAdmin) return;
                         const login = generateStudentLogin(formData.fullName, 0);
                         const updated: Student = {
                           ...formData,
@@ -1038,7 +1040,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                           assignedPassword: formData.assignedPassword || 'MaktabPass2026!'
                         };
                         setFormData(updated);
-                        onSave(updated);
+                        onSave(updated, true);
                         handleCopyText(login, "Login");
                       }}
                       className="px-3 py-2 bg-purple-700 hover:bg-purple-800 text-white rounded-lg text-xs font-bold transition-all cursor-pointer shadow-xs whitespace-nowrap"
@@ -1049,6 +1051,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                     <button
                       type="button"
                       onClick={() => {
+                        if (!isAdmin) return;
                         const nextIndex = ((formData.loginVariantIndex ?? 0) + 1);
                         const newLogin = generateStudentLogin(formData.fullName, nextIndex);
                         const updated: Student = {
@@ -1058,10 +1061,10 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                           projectType: 'developer'
                         };
                         setFormData(updated);
-                        onSave(updated);
+                        onSave(updated, true);
                         handleCopyText(newLogin, "Yangi login");
                       }}
-                      className="px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold transition-all cursor-pointer shadow-xs whitespace-nowrap flex items-center gap-1"
+                      className="px-3 py-2 bg-slate-800 dark:bg-slate-700 hover:bg-slate-900 dark:hover:bg-slate-600 text-white rounded-lg text-xs font-bold transition-all cursor-pointer shadow-xs whitespace-nowrap flex items-center gap-1"
                       title="Qayta boshqa login generatsiya qilish (ism_familya, familya_ism1, familya_ism2...)"
                     >
                       <RefreshCw className="w-3 h-3" />
@@ -1072,16 +1075,16 @@ export const StudentModal: React.FC<StudentModalProps> = ({
               </div>
             ) : (
               <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700 flex items-center justify-between">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between">
                   <span className="flex items-center gap-1.5">
-                    <Mail className="w-3.5 h-3.5 text-emerald-700" />
+                    <Mail className="w-3.5 h-3.5 text-emerald-700 dark:text-emerald-400" />
                     Biriktirilgan Gmail:
                   </span>
                   {formData.assignedEmail && (
                     <button
                       type="button"
                       onClick={() => handleCopyText(formData.assignedEmail || '', "Email")}
-                      className="text-[11px] text-blue-600 hover:text-blue-800 flex items-center gap-0.5 cursor-pointer"
+                      className="text-[11px] text-blue-600 dark:text-sky-400 hover:text-blue-800 dark:hover:text-sky-300 flex items-center gap-0.5 cursor-pointer"
                     >
                       <Copy className="w-3 h-3" />
                       <span>Nusxalash</span>
@@ -1093,7 +1096,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                   value={formData.assignedEmail || ''}
                   placeholder="pochta@gmail.com yoki zaxiradan biriktiriladi"
                   onChange={e => setFormData({ ...formData, assignedEmail: e.target.value })}
-                  className="w-full px-3 py-2 text-sm bg-white border border-slate-300 rounded-lg text-slate-900 font-mono focus:outline-none focus:bg-white focus:border-blue-700 focus:ring-2 focus:ring-blue-500/20"
+                  className="w-full px-3 py-2 text-sm bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-900 dark:text-white font-mono focus:outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-blue-700 dark:focus:border-sky-400 focus:ring-2 focus:ring-blue-500/20"
                 />
               </div>
             )}
@@ -1101,18 +1104,18 @@ export const StudentModal: React.FC<StudentModalProps> = ({
 
           {/* Assigned Password if available */}
           {formData.assignedPassword && (
-            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-50 border border-slate-200 text-xs">
-              <div className="flex items-center gap-2 text-slate-600">
-                <Key className="w-4 h-4 text-blue-700" />
+            <div className="flex items-center justify-between p-3 rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700/70 text-xs">
+              <div className="flex items-center gap-2 text-slate-600 dark:text-slate-300">
+                <Key className="w-4 h-4 text-blue-700 dark:text-sky-400" />
                 <span>{isDeveloperMode ? 'Tizim paroli (omp.aistudy.uz):' : 'Pochta / Coursera paroli:'}</span>
-                <span className="font-mono text-slate-900 font-bold bg-white px-2 py-0.5 rounded border border-slate-200">
+                <span className="font-mono text-slate-900 dark:text-white font-bold bg-white dark:bg-slate-900 px-2 py-0.5 rounded border border-slate-200 dark:border-slate-700">
                   {formData.assignedPassword}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => handleCopyText(formData.assignedPassword || '', "Parol")}
-                className="text-xs font-semibold text-blue-700 hover:text-blue-800 cursor-pointer flex items-center gap-1"
+                className="text-xs font-semibold text-blue-700 dark:text-sky-400 hover:text-blue-800 dark:hover:text-sky-300 cursor-pointer flex items-center gap-1"
               >
                 <Copy className="w-3 h-3" />
                 <span>Nusxalash</span>
@@ -1121,9 +1124,9 @@ export const StudentModal: React.FC<StudentModalProps> = ({
           )}
 
           {/* Certificate Section */}
-          <div className="p-4 rounded-xl bg-blue-50/40 border border-blue-200 space-y-3">
+          <div className="p-4 rounded-xl bg-blue-50/40 dark:bg-blue-950/25 border border-blue-200 dark:border-blue-800/60 space-y-3">
             <div className="flex items-center justify-between">
-              <div className="font-bold text-slate-900 text-xs sm:text-sm flex items-center gap-2">
+              <div className="font-bold text-slate-900 dark:text-white text-xs sm:text-sm flex items-center gap-2">
                 <span>{isDeveloperMode ? 'Besh Million Sun\'iy Intellekt Yetakchilari Sertifikat Havolasi' : 'Bir Million Promter (Coursera) Sertifikat Havolasi'}</span>
               </div>
               {pasteNotice && (
@@ -1242,7 +1245,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                     }
                   }
                 }}
-                className="flex-1 px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-lg text-slate-900 font-mono focus:outline-none focus:border-blue-700 shadow-xs"
+                className="flex-1 px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg text-slate-900 dark:text-white font-mono focus:outline-none focus:border-blue-700 dark:focus:border-sky-400 shadow-xs"
               />
               <button
                 type="button"
@@ -1258,7 +1261,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                   href={formData.certificateLink}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="p-2 text-blue-700 hover:text-blue-800 bg-white border border-slate-300 rounded-lg transition-colors cursor-pointer flex-shrink-0"
+                  className="p-2 text-blue-700 dark:text-sky-400 hover:text-blue-800 dark:hover:text-sky-300 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-lg transition-colors cursor-pointer flex-shrink-0"
                   title="Havolani ochish"
                 >
                   <ExternalLink className="w-4 h-4" />
@@ -1270,15 +1273,15 @@ export const StudentModal: React.FC<StudentModalProps> = ({
             {formData.status === 'certified' && (() => {
               const td = getStudentTrackData(formData, currentTrack);
               return (
-                <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200/90 text-emerald-950 space-y-2.5 text-xs shadow-2xs mt-2.5">
+                <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-200/90 dark:border-emerald-700/60 text-emerald-950 dark:text-emerald-100 space-y-2.5 text-xs shadow-2xs mt-2.5">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div className="flex items-center gap-2.5">
-                      <div className="w-8 h-8 rounded-lg bg-emerald-100 flex items-center justify-center text-emerald-700 flex-shrink-0">
+                      <div className="w-8 h-8 rounded-lg bg-emerald-100 dark:bg-emerald-900/70 flex items-center justify-center text-emerald-700 dark:text-emerald-300 flex-shrink-0">
                         <FileCheck className="w-4 h-4" />
                       </div>
                       <div>
                         <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className="font-bold text-emerald-950 text-xs">
+                          <span className="font-bold text-emerald-950 dark:text-emerald-100 text-xs">
                             Sertifikat olingan rasmiy sana (QR tagidagi):
                           </span>
                           {td.certificateDateVerified ? (
@@ -1286,12 +1289,12 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                               ✅ Rasmiy QR sanasi
                             </span>
                           ) : (
-                            <span className="px-2 py-0.5 rounded-md bg-amber-100 text-amber-900 border border-amber-300 text-[10px] font-bold">
+                            <span className="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-950/70 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-700/60 text-[10px] font-bold">
                               Qo'lda / Tekshirilmagan
                             </span>
                           )}
                         </div>
-                        <span className="text-[11px] text-emerald-800 block">
+                        <span className="text-[11px] text-emerald-800 dark:text-emerald-300/90 block">
                           {td.certificateDateSource
                             ? `Manba: ${td.certificateDateSource}`
                             : "Sinf sozlamalaridagi 'Sertifikat sanalari va Isbot' orqali avtomatik aniqlash mumkin"}
@@ -1311,13 +1314,13 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                             : { aiCertificateDate: val, aiCertificateDateVerified: Boolean(val), aiCertificateDateSource: val ? 'manual-edit' : undefined }),
                         }));
                       }}
-                      className="px-2.5 py-1 bg-white border border-emerald-300 rounded-lg text-xs font-mono font-bold text-emerald-950 focus:outline-none focus:border-emerald-600"
+                      className="px-2.5 py-1 bg-white dark:bg-slate-800 border border-emerald-300 dark:border-emerald-700 rounded-lg text-xs font-mono font-bold text-emerald-950 dark:text-emerald-200 focus:outline-none focus:border-emerald-600"
                     />
                   </div>
 
-                  <div className="pt-2 border-t border-emerald-200/70 flex items-center justify-between text-[11px] text-emerald-800">
+                  <div className="pt-2 border-t border-emerald-200/70 dark:border-emerald-800/60 flex items-center justify-between text-[11px] text-emerald-800 dark:text-emerald-300">
                     <span className="flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-emerald-600" />
+                      <Clock className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                       <span>Bazaga kiritilgan vaqt:</span>
                     </span>
                     <span className="font-mono font-semibold">
@@ -1332,17 +1335,17 @@ export const StudentModal: React.FC<StudentModalProps> = ({
           {/* Problem Details Form & Section */}
           <div className={`p-4 rounded-2xl border transition-all ${
             isProblemMode 
-              ? 'bg-rose-50/80 border-rose-300 shadow-xs' 
-              : 'bg-slate-50 border-slate-200 hover:border-slate-300'
+              ? 'bg-rose-50/80 dark:bg-rose-950/35 border-rose-300 dark:border-rose-700/70 shadow-xs' 
+              : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700/70 hover:border-slate-300 dark:hover:border-slate-600'
           }`}>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <AlertTriangle className={`w-4 h-4 flex-shrink-0 ${isProblemMode ? 'text-rose-600' : 'text-slate-500'}`} />
+                <AlertTriangle className={`w-4 h-4 flex-shrink-0 ${isProblemMode ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400'}`} />
                 <div>
-                  <span className={`text-xs sm:text-sm font-bold block ${isProblemMode ? 'text-rose-950' : 'text-slate-800'}`}>
+                  <span className={`text-xs sm:text-sm font-bold block ${isProblemMode ? 'text-rose-950 dark:text-rose-200' : 'text-slate-800 dark:text-slate-200'}`}>
                     {isProblemMode ? "O'quvchida xatolik / muammo mavjud" : "Muammo yoki xatolik kiritish (Izoh)"}
                   </span>
-                  <span className="text-[11px] text-slate-500">
+                  <span className="text-[11px] text-slate-500 dark:text-slate-400">
                     {isProblemMode ? "Ushbu izoh sinf rahbariga uning portalida qizil ogohlantirish sifatida ko'rinadi" : "Agar o'quvchi hujjatida yoki platformada muammo bo'lsa, bu yerni bosing"}
                   </span>
                 </div>
@@ -1358,7 +1361,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer flex-shrink-0 ${
                   isProblemMode
                     ? 'bg-rose-700 text-white hover:bg-rose-800 shadow-xs'
-                    : 'bg-white text-rose-700 border border-rose-300 hover:bg-rose-50'
+                    : 'bg-white dark:bg-slate-800 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-700/70 hover:bg-rose-50 dark:hover:bg-rose-950/40'
                 }`}
               >
                 <AlertTriangle className="w-3.5 h-3.5" />
@@ -1367,10 +1370,10 @@ export const StudentModal: React.FC<StudentModalProps> = ({
             </div>
 
             {isProblemMode && (
-              <div className="mt-3 pt-3 border-t border-rose-200/80 space-y-3 animate-fade-in">
+              <div className="mt-3 pt-3 border-t border-rose-200/80 dark:border-rose-800/60 space-y-3 animate-fade-in">
                 {/* Quick problem templates */}
                 <div>
-                  <span className="text-[11px] font-bold text-rose-900 block mb-1">
+                  <span className="text-[11px] font-bold text-rose-900 dark:text-rose-200 block mb-1">
                     Tezkor sabab shablonlari (1 marta bosing):
                   </span>
                   <div className="flex flex-wrap gap-1.5">
@@ -1385,7 +1388,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                         type="button"
                         key={tmpl}
                         onClick={() => setFormData(prev => ({ ...prev, errorReason: tmpl }))}
-                        className="px-2.5 py-1 rounded-lg bg-white border border-rose-200 hover:border-rose-400 text-rose-900 text-[11px] font-medium transition-all cursor-pointer shadow-2xs hover:bg-rose-50"
+                        className="px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 border border-rose-200 dark:border-rose-700/60 hover:border-rose-400 text-rose-900 dark:text-rose-200 text-[11px] font-medium transition-all cursor-pointer shadow-2xs hover:bg-rose-50 dark:hover:bg-rose-950/50"
                       >
                         + {tmpl}
                       </button>
@@ -1394,7 +1397,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="text-xs font-bold text-slate-800 block mb-1">
+                  <label className="text-xs font-bold text-slate-800 dark:text-slate-200 block mb-1">
                     Batafsil muammo sababi:
                   </label>
                   <textarea
@@ -1402,18 +1405,18 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                     value={formData.errorReason || ''}
                     placeholder="Masalan: Metrikadagi ism va pasport mos kelmadi, yoki platformada hisob bloklandi..."
                     onChange={e => setFormData({ ...formData, errorReason: e.target.value })}
-                    className="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-rose-300 rounded-xl text-slate-900 focus:outline-none focus:border-rose-600 focus:ring-1 focus:ring-rose-500"
+                    className="w-full px-3 py-2 text-xs sm:text-sm bg-white dark:bg-slate-800 border border-rose-300 dark:border-rose-700 rounded-xl text-slate-900 dark:text-white focus:outline-none focus:border-rose-600 focus:ring-1 focus:ring-rose-500"
                     required={isProblemMode}
                   />
                 </div>
 
                 {/* Problem screenshot upload */}
                 <div>
-                  <label className="text-xs font-bold text-slate-800 block mb-1">
+                  <label className="text-xs font-bold text-slate-800 dark:text-slate-200 block mb-1">
                     Muammo skrinshoti / rasmi (ixtiyoriy):
                   </label>
                   {formData.errorImage ? (
-                    <div className="relative rounded-xl overflow-hidden border border-rose-300 max-h-52 group bg-slate-900 flex items-center justify-center">
+                    <div className="relative rounded-xl overflow-hidden border border-rose-300 dark:border-rose-700 max-h-52 group bg-slate-900 flex items-center justify-center">
                       <img src={formData.errorImage} alt="Muammo rasmi" className="w-full object-contain max-h-52" />
                       <button
                         type="button"
@@ -1425,9 +1428,9 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                       </button>
                     </div>
                   ) : (
-                    <label className="flex items-center justify-center gap-2 p-3.5 border-2 border-dashed border-rose-300 rounded-xl cursor-pointer hover:bg-rose-100/40 transition-colors bg-white">
-                      <Upload className="w-4 h-4 text-rose-600" />
-                      <span className="text-xs text-rose-800 font-semibold">Skrinshotni yuklash (PNG, JPG)</span>
+                    <label className="flex items-center justify-center gap-2 p-3.5 border-2 border-dashed border-rose-300 dark:border-rose-700/70 rounded-xl cursor-pointer hover:bg-rose-100/40 dark:hover:bg-rose-950/40 transition-colors bg-white dark:bg-slate-800">
+                      <Upload className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+                      <span className="text-xs text-rose-800 dark:text-rose-200 font-semibold">Skrinshotni yuklash (PNG, JPG)</span>
                       <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
                     </label>
                   )}
@@ -1437,14 +1440,15 @@ export const StudentModal: React.FC<StudentModalProps> = ({
           </div>
 
           {/* Action Buttons */}
-          <div className="flex items-center justify-between pt-4 border-t border-slate-200">
+          <div className="flex items-center justify-between pt-4 border-t border-slate-200 dark:border-slate-800">
             {onDelete ? (
               isConfirmingDelete ? (
-                <div className="flex items-center gap-2 p-1.5 bg-rose-50 border border-rose-200 rounded-lg animate-fade-in">
-                  <span className="text-xs font-bold text-rose-800">Rostdan ham o'chirilsinmi?</span>
+                <div className="flex items-center gap-2 p-1.5 bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-700/60 rounded-lg animate-fade-in">
+                  <span className="text-xs font-bold text-rose-800 dark:text-rose-200">Rostdan ham o'chirilsinmi?</span>
                   <button
                     type="button"
                     onClick={() => {
+                      if (!isAdmin) return;
                       onDelete(student.id);
                       onClose();
                     }}
@@ -1455,7 +1459,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setIsConfirmingDelete(false)}
-                    className="px-2 py-1 bg-white hover:bg-slate-100 text-slate-700 rounded text-xs font-medium border border-slate-200 transition-colors cursor-pointer"
+                    className="px-2 py-1 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded text-xs font-medium border border-slate-200 dark:border-slate-600 transition-colors cursor-pointer"
                   >
                     Yo'q
                   </button>
@@ -1464,9 +1468,9 @@ export const StudentModal: React.FC<StudentModalProps> = ({
                 <button
                   type="button"
                   onClick={() => setIsConfirmingDelete(true)}
-                  className="text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer border border-rose-200"
+                  className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/50 px-3 py-1.5 rounded-lg flex items-center gap-1.5 transition-colors cursor-pointer border border-rose-200 dark:border-rose-700/60"
                 >
-                  <Trash2 className="w-3.5 h-3.5 text-rose-600" />
+                  <Trash2 className="w-3.5 h-3.5 text-rose-600 dark:text-rose-400" />
                   <span>O'quvchini o'chirish</span>
                 </button>
               )
@@ -1476,7 +1480,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-3.5 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                className="px-3.5 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 Bekor qilish (ESC)
               </button>
@@ -1501,6 +1505,7 @@ export const StudentModal: React.FC<StudentModalProps> = ({
           student={formData}
           classGroup={classGroup}
           onSaveStudent={(upd) => {
+            if (!isAdmin) return;
             setFormData(upd);
             onSave(upd);
           }}

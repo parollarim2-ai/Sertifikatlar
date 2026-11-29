@@ -43,7 +43,7 @@ const SessionsNavBadges: React.FC = React.memo(() => {
   return (
     <>
       {summary.count > 0 && (
-        <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-200 text-slate-700 font-mono">
+        <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200 font-mono">
           {summary.count}
         </span>
       )}
@@ -96,36 +96,36 @@ export const NavigationLiquidGlassTabs: React.FC<NavigationLiquidGlassTabsProps>
   }[] = [
     {
       id: 'classes',
-      icon: <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-700 flex-shrink-0" />,
+      icon: <Layers className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-700 dark:text-sky-400 flex-shrink-0" />,
       labelShort: 'Sinflar',
       labelFull: "Sinflar & O'quvchilar",
     },
     {
       id: 'teachers',
-      icon: <GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-purple-700 flex-shrink-0" />,
+      icon: <GraduationCap className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-purple-700 dark:text-violet-400 flex-shrink-0" />,
       labelShort: 'Ustozlar',
       labelFull: 'Ustozlar Sertifikatlari',
       badge: teacherCertificatesCount > 0 ? (
-        <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-purple-100 text-purple-800 font-mono font-bold">
+        <span className="text-[10px] px-1.5 py-0.2 rounded-full bg-purple-100 dark:bg-violet-950/90 text-purple-800 dark:text-violet-300 font-mono font-bold">
           {teacherCertificatesCount}
         </span>
       ) : null,
     },
     {
       id: 'finance',
-      icon: <DollarSign className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-700 flex-shrink-0" />,
+      icon: <DollarSign className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-emerald-700 dark:text-emerald-400 flex-shrink-0" />,
       labelShort: 'Moliya',
       labelFull: "Moliya & To'lovlar",
     },
     {
       id: 'emails',
-      icon: <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-700 flex-shrink-0" />,
+      icon: <Mail className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-700 dark:text-sky-400 flex-shrink-0" />,
       labelShort: 'Emaillar',
       labelFull: 'Email Zaxirasi',
     },
     {
       id: 'sessions',
-      icon: <Smartphone className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-purple-600 flex-shrink-0" />,
+      icon: <Smartphone className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-purple-600 dark:text-purple-400 flex-shrink-0" />,
       labelShort: 'Seanslar',
       labelFull: 'Faol Seanslar',
       badge: <SessionsNavBadges />,
@@ -167,8 +167,8 @@ export const NavigationLiquidGlassTabs: React.FC<NavigationLiquidGlassTabsProps>
             }}
             className={`liquid-nav-btn flex-shrink-0 sm:flex-1 py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer whitespace-nowrap ${
               isActive
-                ? 'bg-white text-slate-950 font-black shadow-xs border border-slate-200/80'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-white/50'
+                ? 'bg-white dark:bg-slate-800 text-slate-950 dark:text-white font-black shadow-xs border border-slate-200/80 dark:border-sky-500/40'
+                : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-white/50 dark:hover:bg-slate-800/50'
             }`}
           >
             {tab.icon}

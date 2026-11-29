@@ -286,7 +286,10 @@ const CHROMATIC_SHADER = {
   `,
 };
 
-export const UltraWorldOverlay: React.FC<{ active: boolean }> = ({ active }) => {
+export const UltraWorldOverlay: React.FC<{ active: boolean; isDark?: boolean }> = ({
+  active,
+  isDark = false,
+}) => {
   const mountRef = useRef<HTMLDivElement>(null);
   const turbRef = useRef<SVGFETurbulenceElement>(null);
   const pulseRingRef = useRef<HTMLDivElement>(null);

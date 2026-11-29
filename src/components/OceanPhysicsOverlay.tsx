@@ -26,9 +26,14 @@ interface RippleWave {
   alpha: number;
 }
 
-export const OceanPhysicsOverlay: React.FC<{ active: boolean }> = ({ active }) => {
+export const OceanPhysicsOverlay: React.FC<{ active: boolean; isDark?: boolean }> = ({
+  active,
+  isDark = false,
+}) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const turbRef = useRef<SVGFETurbulenceElement>(null);
+  const isDarkRef = useRef(isDark);
+  isDarkRef.current = isDark;
 
   useEffect(() => {
     if (!active) return;
@@ -108,10 +113,30 @@ export const OceanPhysicsOverlay: React.FC<{ active: boolean }> = ({ active }) =
       }
     };
 
+    const handleThemeBurst = (ev: Event) => {
+      const custom = ev as CustomEvent<{ x?: number; y?: number }>;
+      const bx = custom.detail?.x ?? width * 0.5;
+      const by = custom.detail?.y ?? 40;
+      spawnRipple(bx, by, Math.min(Math.max(width, height) * 0.65, 620));
+      spawnRipple(bx, by, 340);
+      for (let i = 0; i < entities.length; i++) {
+        const p = entities[i];
+        const dx = p.x - bx;
+        const dy = p.y - by;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 420 && dist > 1) {
+          const push = (1 - dist / 420) * 9.2;
+          p.vx += (dx / dist) * push;
+          p.vy += (dy / dist) * push;
+        }
+      }
+    };
+
     window.addEventListener('resize', resize, { passive: true });
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('touchmove', handleTouchMove, { passive: true });
     window.addEventListener('pointerdown', handlePointerDown, { passive: true });
+    window.addEventListener('b1m-theme-burst', handleThemeBurst);
 
     // 260 upgraded physics entities: glowing ocean orbs + rotating crystal shards + swift sparks
     const ENTITY_COUNT = 260;
@@ -153,6 +178,8 @@ export const OceanPhysicsOverlay: React.FC<{ active: boolean }> = ({ active }) =
 
       ctx.clearRect(0, 0, width, height);
 
+      const dark = isDarkRef.current;
+
       // ------------------------------------------------------------------
       // 1. Diagonal Oceanic Sunlight Caustic Beams
       // ------------------------------------------------------------------
@@ -160,9 +187,15 @@ export const OceanPhysicsOverlay: React.FC<{ active: boolean }> = ({ active }) =
         const bx = width * (0.12 + b * 0.21) + Math.sin(time * 0.4 + b * 1.3) * 65;
         const beamW = 90 + (b % 3) * 45;
         const beamGrad = ctx.createLinearGradient(bx - 60, 0, bx + 160, height * 0.88);
-        beamGrad.addColorStop(0, 'rgba(56, 189, 248, 0.13)');
-        beamGrad.addColorStop(0.55, 'rgba(99, 102, 241, 0.05)');
-        beamGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        if (dark) {
+          beamGrad.addColorStop(0, 'rgba(34, 211, 238, 0.14)');
+          beamGrad.addColorStop(0.55, 'rgba(56, 189, 248, 0.06)');
+          beamGrad.addColorStop(1, 'rgba(3, 11, 23, 0)');
+        } else {
+          beamGrad.addColorStop(0, 'rgba(56, 189, 248, 0.13)');
+          beamGrad.addColorStop(0.55, 'rgba(99, 102, 241, 0.05)');
+          beamGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+        }
 
         ctx.fillStyle = beamGrad;
         ctx.beginPath();
@@ -227,9 +260,15 @@ export const OceanPhysicsOverlay: React.FC<{ active: boolean }> = ({ active }) =
         const h1 = 192 + layer * 8;
         const h2 = 224 + layer * 7;
         const grad = ctx.createLinearGradient(0, baseY - amp, width, baseY + amp + 190);
-        grad.addColorStop(0, `hsla(${h1}, 92%, 52%, ${0.075 + layer * 0.008})`);
-        grad.addColorStop(0.5, `hsla(${h2}, 86%, 56%, ${0.062 + layer * 0.006})`);
-        grad.addColorStop(1, `hsla(${h2 + 18}, 88%, 62%, 0.025)`);
+        if (dark) {
+          grad.addColorStop(0, `hsla(${h1}, 94%, 44%, ${0.09 + layer * 0.009})`);
+          grad.addColorStop(0.5, `hsla(${h2}, 88%, 38%, ${0.075 + layer * 0.008})`);
+          grad.addColorStop(1, `hsla(${h2 + 18}, 90%, 26%, 0.04)`);
+        } else {
+          grad.addColorStop(0, `hsla(${h1}, 92%, 52%, ${0.075 + layer * 0.008})`);
+          grad.addColorStop(0.5, `hsla(${h2}, 86%, 56%, ${0.062 + layer * 0.006})`);
+          grad.addColorStop(1, `hsla(${h2 + 18}, 88%, 62%, 0.025)`);
+        }
         ctx.fillStyle = grad;
         ctx.fill();
 
@@ -239,7 +278,9 @@ export const OceanPhysicsOverlay: React.FC<{ active: boolean }> = ({ active }) =
           if (k === 0) ctx.moveTo(wavePts[k].x, wavePts[k].y);
           else ctx.lineTo(wavePts[k].x, wavePts[k].y);
         }
-        ctx.strokeStyle = `hsla(${h1 - 4}, 96%, 62%, ${0.18 + (layer % 3) * 0.05})`;
+        ctx.strokeStyle = dark
+          ? `hsla(${h1 - 8}, 98%, 64%, ${0.26 + (layer % 3) * 0.06})`
+          : `hsla(${h1 - 4}, 96%, 62%, ${0.18 + (layer % 3) * 0.05})`;
         ctx.lineWidth = layer % 2 === 0 ? 1.65 : 1.15;
         ctx.stroke();
       }
@@ -275,10 +316,17 @@ export const OceanPhysicsOverlay: React.FC<{ active: boolean }> = ({ active }) =
       // ------------------------------------------------------------------
       const glowRadius = 260 + pointer.speed * 2.5;
       const glowGrad = ctx.createRadialGradient(pointer.x, pointer.y, 6, pointer.x, pointer.y, glowRadius);
-      glowGrad.addColorStop(0, 'rgba(14, 165, 233, 0.24)');
-      glowGrad.addColorStop(0.4, 'rgba(59, 130, 246, 0.12)');
-      glowGrad.addColorStop(0.75, 'rgba(99, 102, 241, 0.05)');
-      glowGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      if (dark) {
+        glowGrad.addColorStop(0, 'rgba(34, 211, 238, 0.28)');
+        glowGrad.addColorStop(0.4, 'rgba(56, 189, 248, 0.14)');
+        glowGrad.addColorStop(0.75, 'rgba(99, 102, 241, 0.07)');
+        glowGrad.addColorStop(1, 'rgba(3, 11, 23, 0)');
+      } else {
+        glowGrad.addColorStop(0, 'rgba(14, 165, 233, 0.24)');
+        glowGrad.addColorStop(0.4, 'rgba(59, 130, 246, 0.12)');
+        glowGrad.addColorStop(0.75, 'rgba(99, 102, 241, 0.05)');
+        glowGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      }
       ctx.fillStyle = glowGrad;
       ctx.beginPath();
       ctx.arc(pointer.x, pointer.y, glowRadius, 0, Math.PI * 2);
@@ -436,6 +484,7 @@ export const OceanPhysicsOverlay: React.FC<{ active: boolean }> = ({ active }) =
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('b1m-theme-burst', handleThemeBurst);
     };
   }, [active]);
 

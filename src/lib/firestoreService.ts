@@ -184,6 +184,45 @@ export function subscribeToClasses(onUpdate: (classes: ClassGroup[]) => void) {
   }
 }
 
+function extractBatchKeyAndIndex(id: string): { batchKey: string; index: number } | null {
+  const match = id.match(/^(st-\d+-[a-z0-9]+)-(\d+)$/i) || id.match(/^(st-\d+)-(\d+)$/i);
+  if (!match) return null;
+  return { batchKey: match[1], index: parseInt(match[2], 10) };
+}
+
+export function compareStudentsOrder(a: Student, b: Student): number {
+  if (
+    a.classId === b.classId &&
+    typeof a.sortOrder === 'number' &&
+    typeof b.sortOrder === 'number' &&
+    a.sortOrder !== b.sortOrder
+  ) {
+    return a.sortOrder - b.sortOrder;
+  }
+
+  const batchA = extractBatchKeyAndIndex(a.id);
+  const batchB = extractBatchKeyAndIndex(b.id);
+  if (batchA && batchB && batchA.batchKey === batchB.batchKey) {
+    return batchA.index - batchB.index;
+  }
+
+  const timeA = a.createdAt ? Date.parse(a.createdAt) : 0;
+  const timeB = b.createdAt ? Date.parse(b.createdAt) : 0;
+  if (Number.isFinite(timeA) && Number.isFinite(timeB) && timeA !== timeB) {
+    return timeA - timeB;
+  }
+
+  if (batchA && batchB && batchA.index !== batchB.index) {
+    return batchA.index - batchB.index;
+  }
+
+  return a.id.localeCompare(b.id);
+}
+
+export function sortStudentsPreservingOrder(items: Student[]): Student[] {
+  return [...items].sort(compareStudentsOrder);
+}
+
 // Real-time listener for students
 export function subscribeToStudents(onUpdate: (students: Student[]) => void) {
   try {
@@ -193,7 +232,7 @@ export function subscribeToStudents(onUpdate: (students: Student[]) => void) {
       snapshot.forEach((docSnap) => {
         items.push({ id: docSnap.id, ...docSnap.data() } as Student);
       });
-      onUpdate(items);
+      onUpdate(sortStudentsPreservingOrder(items));
     }, (error) => {
       handleFirestoreError(error, OperationType.GET, STUDENTS_COLLECTION);
     });

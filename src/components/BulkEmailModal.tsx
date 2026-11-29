@@ -90,23 +90,23 @@ export const BulkEmailModal: React.FC<BulkEmailModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in overflow-y-auto">
-      <div className="relative w-full max-w-2xl bg-white border border-slate-300 rounded-2xl shadow-2xl overflow-hidden my-8">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/75 backdrop-blur-xs animate-fade-in overflow-y-auto">
+      <div className="relative w-full max-w-2xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 rounded-2xl shadow-2xl overflow-hidden my-8">
         
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 bg-slate-50">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/80">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-blue-50 border border-blue-200 text-blue-700 flex items-center justify-center flex-shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-blue-50 dark:bg-sky-950/80 border border-blue-200 dark:border-sky-700/60 text-blue-700 dark:text-sky-300 flex items-center justify-center flex-shrink-0">
               <Mail className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-bold text-slate-900">Ommaviy Email Qo'shish & Taqsimlash</h3>
-              <p className="text-xs text-slate-500">500+ yoki istalgan miqdordagi pochtalarni avtomatik o'quvchilarga biriktirish</p>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Ommaviy Email Qo'shish & Taqsimlash</h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400">500+ yoki istalgan miqdordagi pochtalarni avtomatik o'quvchilarga biriktirish</p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-800 rounded-lg hover:bg-slate-200 transition-colors cursor-pointer"
+            className="p-1.5 text-slate-400 hover:text-slate-800 dark:hover:text-white rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -116,45 +116,45 @@ export const BulkEmailModal: React.FC<BulkEmailModalProps> = ({
         <div className="p-6 space-y-4">
           {/* Status banner */}
           <div className="grid grid-cols-2 gap-3">
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-              <span className="text-xs text-slate-500 block mb-1">Emaili bo'lmagan o'quvchilar:</span>
-              <span className={`text-xl font-bold ${studentsWithoutEmail > 0 ? 'text-amber-700' : 'text-emerald-700'}`}>
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <span className="text-xs text-slate-500 dark:text-slate-400 block mb-1">Emaili bo'lmagan o'quvchilar:</span>
+              <span className={`text-xl font-bold ${studentsWithoutEmail > 0 ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
                 {studentsWithoutEmail} nafar
               </span>
-              <span className="text-[11px] text-slate-400 block mt-0.5">
+              <span className="text-[11px] text-slate-400 dark:text-slate-500 block mt-0.5">
                 {studentsWithoutEmail > 0 ? "Email kutmoqda" : "Barcha o'quvchilarga email ulangan"}
               </span>
             </div>
 
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-              <span className="text-xs text-slate-500 block mb-1">Zaxiradagi bo'sh emaillar:</span>
-              <span className="text-xl font-bold text-blue-700">
+            <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+              <span className="text-xs text-slate-500 dark:text-slate-400 block mb-1">Zaxiradagi bo'sh emaillar:</span>
+              <span className="text-xl font-bold text-blue-700 dark:text-sky-400">
                 {unusedEmailsInPool} ta
               </span>
-              <span className="text-[11px] text-slate-400 block mt-0.5">
+              <span className="text-[11px] text-slate-400 dark:text-slate-500 block mt-0.5">
                 Yangi o'quvchilar qo'shilganda tayyor turadi
               </span>
             </div>
           </div>
 
           {errorNotice && (
-            <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs flex items-center gap-2">
+            <div className="p-3 rounded-lg bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-700/60 text-rose-800 dark:text-rose-200 text-xs flex items-center gap-2">
               <AlertCircle className="w-4 h-4 flex-shrink-0" />
               <span>{errorNotice}</span>
             </div>
           )}
 
           {resultMessage && (
-            <div className="p-3.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs sm:text-sm flex items-center gap-2.5 animate-fade-in">
-              <Check className="w-4 h-4 text-emerald-700 flex-shrink-0" />
+            <div className="p-3.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-700/60 text-emerald-900 dark:text-emerald-200 text-xs sm:text-sm flex items-center gap-2.5 animate-fade-in">
+              <Check className="w-4 h-4 text-emerald-700 dark:text-emerald-400 flex-shrink-0" />
               <span>{resultMessage}</span>
             </div>
           )}
 
           {/* Quick redistribute existing button if needed */}
           {unusedEmailsInPool > 0 && studentsWithoutEmail > 0 && (
-            <div className="p-3 rounded-xl bg-blue-50/50 border border-blue-200 flex items-center justify-between">
-              <div className="text-xs text-blue-900">
+            <div className="p-3 rounded-xl bg-blue-50/50 dark:bg-sky-950/40 border border-blue-200 dark:border-sky-700/60 flex items-center justify-between">
+              <div className="text-xs text-blue-900 dark:text-sky-200">
                 Zaxirada bo'sh emaillar bor! Ularni avtomatik navbatdagi o'quvchilarga ulash mumkin.
               </div>
               <button
@@ -171,7 +171,7 @@ export const BulkEmailModal: React.FC<BulkEmailModalProps> = ({
           {/* Input text area */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-semibold text-slate-700">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300">
                 Email manzillarini kiriting (har bir satrga bittadan yoki format: email:parol):
               </label>
               <button
@@ -183,7 +183,7 @@ maktab.student305@gmail.com:B1M_Password2026!
 maktab.student306@gmail.com:B1M_Password2026!
 maktab.student307@gmail.com:B1M_Password2026!`);
                 }}
-                className="text-xs text-blue-700 hover:text-blue-800 font-medium underline cursor-pointer"
+                className="text-xs text-blue-700 dark:text-sky-400 hover:text-blue-800 dark:hover:text-sky-300 font-medium underline cursor-pointer"
               >
                 Namuna matn
               </button>
@@ -197,24 +197,24 @@ maktab.student307@gmail.com:B1M_Password2026!`);
 maktab.oquvchi2@gmail.com:Parol123!
 maktab.oquvchi3@gmail.com
 ... (istalgancha email nusxalashingiz mumkin)"
-              className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-mono text-xs focus:outline-none focus:bg-white focus:border-blue-700 leading-relaxed"
+              className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-950/75 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white placeholder:text-slate-400 dark:placeholder:text-slate-500 font-mono text-xs focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-blue-700 dark:focus:border-sky-500 leading-relaxed"
             />
           </div>
 
           {/* Default password fallback */}
-          <div className="flex items-center justify-between gap-4 p-3 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-            <span className="text-slate-600">Parol ko'rsatilmagan bo'lsa, standart parol:</span>
+          <div className="flex items-center justify-between gap-4 p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 text-xs">
+            <span className="text-slate-600 dark:text-slate-300">Parol ko'rsatilmagan bo'lsa, standart parol:</span>
             <input
               type="text"
               value={defaultPassword}
               onChange={e => setDefaultPassword(e.target.value)}
-              className="px-2.5 py-1 bg-white border border-slate-300 rounded-lg text-slate-900 font-mono text-xs focus:outline-none focus:border-blue-700"
+              className="px-2.5 py-1 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white font-mono text-xs focus:outline-none focus:border-blue-700 dark:focus:border-sky-500"
             />
           </div>
 
           {/* Action buttons */}
-          <div className="flex items-center justify-between pt-3 border-t border-slate-200">
-            <div className="text-[11px] text-slate-400">
+          <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-700">
+            <div className="text-[11px] text-slate-400 dark:text-slate-500">
               * Takrorlanuvchi pochtalar avtomatik chiqarib tashlanadi.
             </div>
 
@@ -222,7 +222,7 @@ maktab.oquvchi3@gmail.com
               <button
                 type="button"
                 onClick={onClose}
-                className="px-3.5 py-2 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors"
+                className="px-3.5 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 Yopish
               </button>

@@ -1,4 +1,5 @@
 import { Student } from '../types';
+import { transliterateCyrillicToLatin } from './studentParser';
 
 /**
  * Utility functions for parsing Uzbek names, generating clean usernames (logins)
@@ -6,12 +7,13 @@ import { Student } from '../types';
  */
 
 /**
- * Cleans an Uzbek name token by stripping apostrophes, okina, quotes, and non-alphanumeric chars.
- * E.g. "O'ktam" -> "oktam", "G'ayratov" -> "gayratov", "Ne'matov" -> "nematov", "Bo'riyev" -> "boriyev"
+ * Cleans an Uzbek name token (Latin or Cyrillic) by transliterating Cyrillic first,
+ * then stripping apostrophes, okina, quotes, and non-alphanumeric chars.
+ * E.g. "O'ktam" -> "oktam", "Ўктам" -> "oktam", "Ғайратов" -> "gayratov"
  */
 export function cleanUzbekToken(token: string): string {
   if (!token) return '';
-  return token
+  return transliterateCyrillicToLatin(token)
     .toLowerCase()
     .replace(/['ʻ’‘`"„“]/g, '') // remove apostrophes & special single quotes
     .replace(/[^a-z0-9]/g, '')  // keep only latin letters and numbers
@@ -20,15 +22,15 @@ export function cleanUzbekToken(token: string): string {
 
 /**
  * Determines which token is the Familya (last name) and which is the Ism (first name).
- * Filters out patronymic tokens like "qizi", "o'g'li", "Salimovich", "Karimovna".
+ * Transliterates Cyrillic first and filters out patronymic tokens like "qizi", "o'g'li", "Salimovich", "Karimovna".
  */
 export function parseUzbekName(fullName: string): { familya: string; ism: string } {
   if (!fullName || !fullName.trim()) {
     return { familya: 'foydalanuvchi', ism: 'oquvchi' };
   }
 
-  // Normalize spaces
-  const clean = fullName.trim().replace(/\s+/g, ' ');
+  // Transliterate Cyrillic -> Latin and normalize spaces
+  const clean = transliterateCyrillicToLatin(fullName).trim().replace(/\s+/g, ' ');
   const words = clean.split(' ');
 
   // Filter out patronymic tokens:

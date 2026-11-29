@@ -13,6 +13,7 @@ import { VoiceAssistantWidget } from './VoiceAssistantWidget';
 import { MetrikaAiScannerModal } from './MetrikaAiScannerModal';
 import { ClassCertificateAuditSection } from './ClassCertificateAuditSection';
 import { checkStudentConflicts, extractPassportDigits } from '../utils/studentValidator';
+import { formatUzbekName } from '../utils/studentParser';
 import { getStoredCertifyLogs, recordCertifyEvent } from '../utils/operatorSpeedTracker';
 import { 
   generateStudentLogin, 
@@ -87,6 +88,7 @@ export interface UnifiedItem {
   status: 'pending' | 'certified' | 'error';
   certificateLink?: string;
   hasError?: boolean;
+  errorReason?: string;
   isTeacher: boolean;
   badgeLabel: string;
   projectType?: 'ai' | 'developer';
@@ -702,6 +704,81 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     });
   };
 
+  // Quick Error & Login replacement (Kutilmoqda -> Xatolik with "Login:nusxalangan_login")
+  const [quickErrorLoginTarget, setQuickErrorLoginTarget] = useState<{
+    student: Student;
+    loginInput: string;
+  } | null>(null);
+  const quickErrorLoginInputRef = useRef<HTMLInputElement>(null);
+
+  const handleApplyErrorWithLogin = async (targetStudent: Student, rawLogin: string): Promise<boolean> => {
+    const trimmed = (rawLogin || '').trim();
+    if (!trimmed) {
+      showQuickToast("⚠️ Avval ro'yxatdan o'tgan loginni nusxalang", 3000);
+      return false;
+    }
+    if (/^https?:\/\//i.test(trimmed)) {
+      showQuickToast("⚠️ Buferda sertifikat havolasi turibdi, login emas! Avval loginni nusxalang.", 3500);
+      return false;
+    }
+
+    const cleanLogin = trimmed
+      .replace(/^login:\s*/i, '')
+      .split(/\s+/)[0]
+      .replace(/[^a-zA-Z0-9_.-]/g, '');
+
+    if (!cleanLogin || cleanLogin.length < 2) {
+      showQuickToast("⚠️ Buferdagi matn to'g'ri login emas", 3000);
+      return false;
+    }
+
+    const reasonText = `Login:${cleanLogin}`;
+    const updatedStudent: Student = {
+      ...targetStudent,
+      projectType: 'developer',
+      assignedLogin: cleanLogin,
+      devRegistered: false,
+      status: 'error',
+      hasError: true,
+      errorReason: reasonText,
+      devStatus: 'error',
+      devHasError: true,
+      devErrorReason: reasonText,
+    };
+
+    if (onSaveStudent) {
+      await onSaveStudent(updatedStudent);
+    }
+    playChime();
+    showQuickToast(`❌ Xatolik belgilandi: "${reasonText}" — login bazada almashtirildi`, 3500);
+    setQuickErrorLoginTarget(null);
+    return true;
+  };
+
+  const handleQuickErrorWithClipboardLogin = async (targetStudent: Student) => {
+    try {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        const text = (await navigator.clipboard.readText() || '').trim();
+        if (text && !/^https?:\/\//i.test(text)) {
+          const candidate = text
+            .replace(/^login:\s*/i, '')
+            .split(/\s+/)[0]
+            .replace(/[^a-zA-Z0-9_.-]/g, '');
+          if (candidate && candidate.length >= 2) {
+            return await handleApplyErrorWithLogin(targetStudent, candidate);
+          }
+        }
+      }
+    } catch {
+      // Browser blocked clipboard read inside iframe; open instant Ctrl+V prompt below
+    }
+
+    setQuickErrorLoginTarget({
+      student: targetStudent,
+      loginInput: '',
+    });
+  };
+
   // ESC key listener to close internal modals
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -709,6 +786,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         setIsAddingStudent(false);
         setEditingClass(null);
         setFastPasteTarget(null);
+        setQuickErrorLoginTarget(null);
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -1079,6 +1157,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           status: td.status,
           certificateLink: td.certificateLink,
           hasError: td.hasError,
+          errorReason: td.errorReason,
           isTeacher: false,
           badgeLabel: stClass?.name || 'Sinf',
           projectType: effectiveTrack,
@@ -1188,24 +1267,46 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     return filteredStudents.slice(0, rowLimit);
   }, [filteredStudents, rowLimit]);
 
-  // Alt + V: Fast Paste Certificate to the next pending student in active list
+  // Alt + V: Fast Paste Certificate to the next eligible student in active list
   const handleAltVPasteCertificate = useCallback(async () => {
-    // Find first student who doesn't have a certificate yet in current filtered view, or overall
-    const pendingStudent = filteredStudents.find(s => !s.isTeacher && s.status !== 'certified' && (!s.certificateLink || s.certificateLink.trim() === '')) ||
-                           filteredStudents.find(s => !s.isTeacher && s.status !== 'certified') ||
-                           students.find(s => s.status !== 'certified' && (!s.certificateLink || s.certificateLink.trim() === ''));
+    const targetCandidate =
+      activeProject === 'developer'
+        ? filteredStudents.find(
+            s =>
+              !s.isTeacher &&
+              s.devRegistered &&
+              !s.hasError &&
+              s.status !== 'certified' &&
+              (!s.certificateLink || s.certificateLink.trim() === '')
+          ) ||
+          students.find(
+            s =>
+              s.projectType === 'developer' &&
+              s.devRegistered &&
+              !s.hasError &&
+              s.status !== 'certified' &&
+              (!s.certificateLink || s.certificateLink.trim() === '')
+          )
+        : filteredStudents.find(s => !s.isTeacher && s.status !== 'certified' && (!s.certificateLink || s.certificateLink.trim() === '')) ||
+          filteredStudents.find(s => !s.isTeacher && s.status !== 'certified') ||
+          students.find(s => s.status !== 'certified' && (!s.certificateLink || s.certificateLink.trim() === ''));
 
-    if (!pendingStudent) {
-      showQuickToast("🎉 Ro'yxatdagi barcha o'quvchilarga sertifikat olib bo'lingan!", 3000);
+    if (!targetCandidate) {
+      showQuickToast(
+        activeProject === 'developer'
+          ? "⚠️ Sertifikat qo'yish uchun avval 'Ro'yxatdan o'tganlar' bo'limida o'quvchi bo'lishi kerak!"
+          : "🎉 Ro'yxatdagi barcha o'quvchilarga sertifikat olib bo'lingan!",
+        3200
+      );
       return;
     }
 
-    const target = 'rawStudent' in pendingStudent && pendingStudent.rawStudent
-      ? pendingStudent.rawStudent
-      : (pendingStudent as unknown as Student);
+    const target = 'rawStudent' in targetCandidate && targetCandidate.rawStudent
+      ? targetCandidate.rawStudent
+      : (targetCandidate as unknown as Student);
 
     await handleFastPasteCertificateForStudent(target);
-  }, [filteredStudents, students]);
+  }, [filteredStudents, students, activeProject]);
 
   // Alt + V global hotkey listener
   useEffect(() => {
@@ -1311,13 +1412,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
     const isDevTarget = newStudentTargetTrack === 'developer';
     const newStudentId = `st-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const latinStudentName = formatUzbekName(newStudentName.trim()) || newStudentName.trim();
+    const nextSortOrder = students.filter(s => s.classId === newStudentClassId).length;
 
     if (isDevTarget) {
-      const login = generateStudentLogin(newStudentName.trim(), 0);
+      const login = generateStudentLogin(latinStudentName, 0);
       const certUrl = newStudentCertLink.trim() || undefined;
       const newStudent: Student = {
         id: newStudentId,
-        fullName: newStudentName.trim(),
+        fullName: latinStudentName,
         birthDate: newStudentBirthDate.trim() || undefined,
         passportOrId: newStudentPassport.trim().toUpperCase() || undefined,
         certificateLink: certUrl,
@@ -1330,6 +1433,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         status: certUrl ? 'certified' : 'pending',
         devStatus: certUrl ? 'certified' : 'pending',
         ...(certUrl ? { certifiedAt: new Date().toISOString(), devCertifiedAt: new Date().toISOString() } : {}),
+        sortOrder: nextSortOrder,
         createdAt: new Date().toISOString(),
       };
       onAddSingleStudent(newStudent);
@@ -1364,7 +1468,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
     const certUrl = newStudentCertLink.trim() || undefined;
     const newStudent: Student = {
       id: newStudentId,
-      fullName: newStudentName.trim(),
+      fullName: latinStudentName,
       birthDate: newStudentBirthDate.trim() || undefined,
       passportOrId: newStudentPassport.trim().toUpperCase() || undefined,
       certificateLink: certUrl,
@@ -1376,6 +1480,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       status: certUrl ? 'certified' : 'pending',
       aiStatus: certUrl ? 'certified' : 'pending',
       ...(certUrl ? { certifiedAt: new Date().toISOString(), aiCertifiedAt: new Date().toISOString() } : {}),
+      sortOrder: nextSortOrder,
       createdAt: new Date().toISOString(),
     };
 
@@ -1458,11 +1563,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       )}
 
       {/* 🌟 GLOBAL PROJECT SWITCHER (Liquid Glass Segmented Bar) */}
-      <div className="bg-white/90 backdrop-blur-md border border-slate-200/90 rounded-2xl p-2 sm:p-2.5 shadow-sm relative overflow-hidden">
+      <div className="bg-white/90 dark:bg-slate-900/90 backdrop-blur-md border border-slate-200/90 dark:border-slate-700/80 rounded-2xl p-2 sm:p-2.5 shadow-sm relative overflow-hidden">
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
           <div className="flex items-center gap-2 pl-2">
-            <span className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-1.5">
-              <Layers className="w-4 h-4 text-blue-600" />
+            <span className="text-xs font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider flex items-center gap-1.5">
+              <Layers className="w-4 h-4 text-blue-600 dark:text-sky-400" />
               <span>Faol Loyiha / Yo'nalish:</span>
             </span>
           </div>
@@ -1475,20 +1580,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               className={`relative px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-between gap-2 cursor-pointer ${
                 activeProject === 'ai'
                   ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/25 ring-2 ring-blue-400/40'
-                  : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200'
+                  : 'bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700'
               }`}
             >
               <div className="flex items-center gap-2">
                 <span className="text-base">🚀</span>
                 <div className="text-left leading-tight">
                   <div className="font-extrabold">Bir Million Promter</div>
-                  <div className={`text-[10px] font-normal ${activeProject === 'ai' ? 'text-blue-100' : 'text-slate-500'}`}>
+                  <div className={`text-[10px] font-normal ${activeProject === 'ai' ? 'text-blue-100' : 'text-slate-500 dark:text-slate-400'}`}>
                     AI Leaders & Coursera • 5 000 so'm
                   </div>
                 </div>
               </div>
               <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                activeProject === 'ai' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+                activeProject === 'ai' ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
               }`}>
                 {classes.filter(c => c.projectType !== 'developer').length} sinf • {aiCertifiedCount} ta
               </span>
@@ -1501,20 +1606,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               className={`relative px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-between gap-2 cursor-pointer ${
                 activeProject === 'developer'
                   ? 'bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-700 text-white shadow-md shadow-purple-500/25 ring-2 ring-purple-400/40'
-                  : 'bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200'
+                  : 'bg-slate-50 dark:bg-slate-800/80 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700'
               }`}
             >
               <div className="flex items-center gap-2">
                 <span className="text-base">💡</span>
                 <div className="text-left leading-tight">
                   <div className="font-extrabold">Besh Million AI Yetakchilari</div>
-                  <div className={`text-[10px] font-normal ${activeProject === 'developer' ? 'text-purple-100' : 'text-slate-500'}`}>
+                  <div className={`text-[10px] font-normal ${activeProject === 'developer' ? 'text-purple-100' : 'text-slate-500 dark:text-slate-400'}`}>
                     omp.aistudy.uz • 7 000 so'm
                   </div>
                 </div>
               </div>
               <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                activeProject === 'developer' ? 'bg-white/20 text-white' : 'bg-slate-200 text-slate-700'
+                activeProject === 'developer' ? 'bg-white/20 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'
               }`}>
                 {classes.filter(c => c.projectType === 'developer').length} sinf • {devCertifiedCount} ta
               </span>
@@ -1524,27 +1629,27 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       </div>
 
       {/* Executive Header Banner */}
-      <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-xs relative overflow-hidden">
+      <div className="bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-700/80 rounded-2xl p-5 sm:p-6 shadow-xs relative overflow-hidden">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
               <span className={`px-2.5 py-0.5 rounded text-[11px] font-bold tracking-wide uppercase border ${
                 activeProject === 'developer'
-                  ? 'bg-purple-50 text-purple-800 border-purple-200'
-                  : 'bg-blue-50 text-blue-800 border-blue-200'
+                  ? 'bg-purple-50 dark:bg-purple-950/70 text-purple-800 dark:text-purple-300 border-purple-200 dark:border-purple-700/60'
+                  : 'bg-blue-50 dark:bg-blue-950/70 text-blue-800 dark:text-sky-300 border-blue-200 dark:border-sky-700/60'
               }`}>
                 {activeProject === 'developer' ? '💡 5M SUN\'IY INTELLEKT YETAKCHILARI' : '🚀 BIR MILLION PROMTER'}
               </span>
-              <span className="text-xs text-slate-500 font-medium">
+              <span className="text-xs text-slate-500 dark:text-slate-400 font-medium">
                 {activeProject === 'developer' ? 'omp.aistudy.uz tizimi' : 'Boshqaruv va Monitoring'}
               </span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 tracking-tight">
+            <h1 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">
               {activeProject === 'developer' 
                 ? "Besh Million Sun'iy Intellekt Yetakchilari — Sertifikat & O'quvchilar Boshqaruvi"
                 : "Bir Million Promter — Maktab Sertifikat & O'quvchilar Bazasini Boshqarish"}
             </h1>
-            <p className="text-xs text-slate-500 max-w-2xl leading-relaxed">
+            <p className="text-xs text-slate-500 dark:text-slate-400 max-w-2xl leading-relaxed">
               {activeProject === 'developer'
                 ? "Metrika ma'lumotlari (Sana, Raqam, Seriya) Win+V nusxalash, 'familya_ism' loginlari va 5M AI Yetakchilari sertifikatlari (7 000 so'm)."
                 : "O'quvchilar reestri, email zaxirasini taqsimlash, Coursera sertifikatlari (5 000 so'm) va sinflar to'lov monitoringi."}
@@ -1554,14 +1659,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           {/* Quick Action Buttons & Today's Certificate Badge */}
           <div className="flex flex-wrap items-center gap-2.5">
             {/* Bugun olingan sertifikatlar ixcham va ko'rinarli badge */}
-            <div className="px-3.5 py-2 bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-emerald-500/10 border border-emerald-300 rounded-xl flex items-center gap-2.5 shadow-2xs">
+            <div className="px-3.5 py-2 bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-emerald-500/10 dark:from-emerald-950/60 dark:via-teal-950/60 dark:to-emerald-950/60 border border-emerald-300 dark:border-emerald-700/60 rounded-xl flex items-center gap-2.5 shadow-2xs">
               <div className="w-8 h-8 rounded-lg bg-emerald-600 text-white flex items-center justify-center font-bold shadow-xs flex-shrink-0">
                 <Award className="w-4 h-4" />
               </div>
               <div className="leading-tight">
-                <span className="text-[10px] text-emerald-700 font-bold uppercase tracking-wider block">Bugun olingan</span>
-                <span className="text-xs font-black text-emerald-950 font-mono">
-                  {todayCertificatesCount} <span className="text-[11px] font-semibold text-emerald-700">ta sertifikat</span>
+                <span className="text-[10px] text-emerald-700 dark:text-emerald-300 font-bold uppercase tracking-wider block">Bugun olingan</span>
+                <span className="text-xs font-black text-emerald-950 dark:text-white font-mono">
+                  {todayCertificatesCount} <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">ta sertifikat</span>
                 </span>
               </div>
             </div>
@@ -1614,18 +1719,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 setNewStudentClassId(defaultCls);
                 setIsAddingStudent(true);
               }}
-              className="px-3.5 py-2.5 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold rounded-xl border border-emerald-300 flex items-center gap-2 transition-colors cursor-pointer"
+              className="px-3.5 py-2.5 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 text-xs font-semibold rounded-xl border border-emerald-300 dark:border-emerald-700/60 flex items-center gap-2 transition-colors cursor-pointer"
             >
-              <Plus className="w-4 h-4 text-emerald-700 flex-shrink-0" />
+              <Plus className="w-4 h-4 text-emerald-700 dark:text-emerald-300 flex-shrink-0" />
               <span>+ O'quvchi</span>
             </button>
 
             {activeProject === 'ai' && (
               <button
                 onClick={onOpenBulkEmailModal}
-                className="px-3.5 py-2.5 bg-white hover:bg-slate-50 text-slate-800 text-xs font-semibold rounded-xl border border-slate-300 shadow-xs flex items-center gap-2 transition-colors cursor-pointer"
+                className="px-3.5 py-2.5 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold rounded-xl border border-slate-300 dark:border-slate-600 shadow-xs flex items-center gap-2 transition-colors cursor-pointer"
               >
-                <Mail className="w-4 h-4 text-blue-700 flex-shrink-0" />
+                <Mail className="w-4 h-4 text-blue-700 dark:text-sky-400 flex-shrink-0" />
                 <span>Pochta zaxirasi</span>
               </button>
             )}
@@ -1640,8 +1745,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     : graphicsTier === 'high'
                     ? 'bg-sky-600 hover:bg-sky-700 text-white border-sky-600'
                     : graphicsTier === 'lite'
-                    ? 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border-emerald-300'
-                    : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-300'
+                    ? 'bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-800 dark:text-emerald-200 border-emerald-300 dark:border-emerald-700/60'
+                    : 'bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border-slate-300 dark:border-slate-600'
                 }`}
                 title="Grafika va animatsiya kuchini sozlash (Yengil / O'rtacha / Yuqori / Ultra)"
               >
@@ -1663,18 +1768,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               onClick={() => setIsVoiceAssistantOpen(prev => !prev)}
               className={`px-3.5 py-2.5 text-xs font-semibold rounded-xl border shadow-xs flex items-center gap-2 transition-colors cursor-pointer ${
                 isVoiceAssistantOpen
-                  ? 'bg-amber-500/15 border-amber-400 text-amber-900 ring-1 ring-amber-300'
-                  : 'bg-white hover:bg-slate-50 text-slate-800 border-slate-300'
+                  ? 'bg-amber-500/15 dark:bg-amber-950/60 border-amber-400 dark:border-amber-600 text-amber-900 dark:text-amber-200 ring-1 ring-amber-300 dark:ring-amber-600/50'
+                  : 'bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 border-slate-300 dark:border-slate-600'
               }`}
               title="Ovozli boshqaruv yordamchisini ochish / yopish"
             >
-              <Mic className="w-4 h-4 text-amber-600 flex-shrink-0" />
+              <Mic className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0" />
               <span>Ovozli yordamchi</span>
             </button>
 
             <button
               onClick={onLogoutAdmin}
-              className="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-medium rounded-xl border border-slate-200 transition-colors flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-2.5 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-medium rounded-xl border border-slate-200 dark:border-slate-700 transition-colors flex items-center gap-1.5 cursor-pointer"
               title="Admin seansidan chiqish"
             >
               <LogOut className="w-3.5 h-3.5" />
@@ -1687,96 +1792,96 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* 4 Key Executive Performance Metrics (strictly isolated by activeProject) */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {/* Total students */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4.5 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 mb-1.5">
+        <div className="bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-700/80 rounded-2xl p-4.5 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1.5">
             <span className="text-xs font-medium">Jami O'quvchilar</span>
             <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-              activeProject === 'developer' ? 'bg-purple-50 text-purple-700' : 'bg-blue-50 text-blue-700'
+              activeProject === 'developer' ? 'bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300' : 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-sky-300'
             }`}>
               <Users className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-bold text-slate-900">{totalActiveStudents} <span className="text-xs text-slate-500 font-normal">nafar</span></div>
-          <div className="text-xs text-slate-500 mt-1">{visibleClasses.length} ta sinf bo'yicha</div>
+          <div className="text-2xl font-bold text-slate-900 dark:text-white">{totalActiveStudents} <span className="text-xs text-slate-500 dark:text-slate-400 font-normal">nafar</span></div>
+          <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">{visibleClasses.length} ta sinf bo'yicha</div>
         </div>
 
         {/* Total Certified */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4.5 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 mb-1.5">
+        <div className="bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-700/80 rounded-2xl p-4.5 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1.5">
             <span className="text-xs font-medium">Sertifikat Olganlar</span>
-            <div className="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-700 flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 flex items-center justify-center">
               <Award className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-bold text-emerald-800">{currentProjectCertifiedCount} <span className="text-xs text-emerald-700 font-normal">nafar</span></div>
+          <div className="text-2xl font-bold text-emerald-800 dark:text-emerald-300">{currentProjectCertifiedCount} <span className="text-xs text-emerald-700 dark:text-emerald-400 font-normal">nafar</span></div>
 
-          <div className="text-xs text-slate-500 mt-1">
+          <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
             {activeProject === 'developer' ? 'omp.aistudy.uz orqali (7 000 so\'m)' : 'Coursera orqali (5 000 so\'m)'}
           </div>
 
           <div className="flex items-center gap-2 mt-2">
-            <div className="flex-1 h-1.5 bg-slate-100 rounded-full overflow-hidden">
+            <div className="flex-1 h-1.5 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
               <div 
                 className="h-full bg-emerald-600 rounded-full transition-all duration-500" 
                 style={{ width: `${currentProjectCertifiedPercent}%` }}
               />
             </div>
-            <span className="text-[11px] font-semibold text-emerald-700">{currentProjectCertifiedPercent}%</span>
+            <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">{currentProjectCertifiedPercent}%</span>
           </div>
         </div>
 
         {/* Financial collection */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4.5 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 mb-1.5">
+        <div className="bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-700/80 rounded-2xl p-4.5 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1.5">
             <span className="text-xs font-medium">To'lovlar (Tushum)</span>
-            <div className="w-7 h-7 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
+            <div className="w-7 h-7 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 flex items-center justify-center">
               <CreditCard className="w-4 h-4" />
             </div>
           </div>
-          <div className="text-2xl font-bold text-slate-900">
-            {currentProjectPaidRevenue.toLocaleString('uz-UZ')} <span className="text-xs text-slate-500 font-normal">so'm</span>
+          <div className="text-2xl font-bold text-slate-900 dark:text-white">
+            {currentProjectPaidRevenue.toLocaleString('uz-UZ')} <span className="text-xs text-slate-500 dark:text-slate-400 font-normal">so'm</span>
           </div>
-          <div className="text-xs text-amber-800 font-medium mt-1">
+          <div className="text-xs text-amber-800 dark:text-amber-300 font-medium mt-1">
             Qarz: {currentProjectRemainingDebt.toLocaleString('uz-UZ')} so'm
           </div>
-          <div className="text-[10px] text-slate-400 mt-1">
+          <div className="text-[10px] text-slate-400 dark:text-slate-500 mt-1">
             Kutilayotgan tushum: {currentProjectPotentialRevenue.toLocaleString('uz-UZ')} so'm
           </div>
         </div>
 
         {/* Login or Email status */}
-        <div className="bg-white border border-slate-200/90 rounded-2xl p-4.5 shadow-xs">
-          <div className="flex items-center justify-between text-slate-500 mb-1.5">
+        <div className="bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-700/80 rounded-2xl p-4.5 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 mb-1.5">
             <span className="text-xs font-medium">
               {activeProject === 'developer' ? "Loginlar Holati" : "Zaxira Emaillar"}
             </span>
             <div className={`w-7 h-7 rounded-lg flex items-center justify-center ${
-              activeProject === 'developer' ? 'bg-purple-50 text-purple-700' : 'bg-blue-50 text-blue-700'
+              activeProject === 'developer' ? 'bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300' : 'bg-blue-50 dark:bg-blue-950/60 text-blue-700 dark:text-sky-300'
             }`}>
               {activeProject === 'developer' ? <KeyRound className="w-4 h-4" /> : <Database className="w-4 h-4" />}
             </div>
           </div>
           {activeProject === 'developer' ? (
             <>
-              <div className="text-2xl font-bold text-purple-800">
-                {totalActiveStudents - studentsWithoutLogin.length} <span className="text-xs text-purple-700 font-normal">logini bor</span>
+              <div className="text-2xl font-bold text-purple-800 dark:text-purple-300">
+                {totalActiveStudents - studentsWithoutLogin.length} <span className="text-xs text-purple-700 dark:text-purple-400 font-normal">logini bor</span>
               </div>
-              <div className="text-xs text-slate-500 mt-1">
+              <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 {studentsWithoutLogin.length > 0 ? (
-                  <span className="text-amber-700 font-semibold">{studentsWithoutLogin.length} ta o'quvchida login yo'q</span>
+                  <span className="text-amber-700 dark:text-amber-300 font-semibold">{studentsWithoutLogin.length} ta o'quvchida login yo'q</span>
                 ) : (
-                  <span className="text-emerald-700 font-semibold">Barcha o'quvchilarda login bor</span>
+                  <span className="text-emerald-700 dark:text-emerald-400 font-semibold">Barcha o'quvchilarda login bor</span>
                 )}
               </div>
             </>
           ) : (
             <>
-              <div className="text-2xl font-bold text-blue-800">{unusedEmails} <span className="text-xs text-blue-700 font-normal">ta bo'sh</span></div>
-              <div className="text-xs text-slate-500 mt-1">
+              <div className="text-2xl font-bold text-blue-800 dark:text-sky-300">{unusedEmails} <span className="text-xs text-blue-700 dark:text-sky-400 font-normal">ta bo'sh</span></div>
+              <div className="text-xs text-slate-500 dark:text-slate-400 mt-1">
                 {studentsWithoutEmail.length > 0 ? (
-                  <span className="text-amber-700 font-semibold">{studentsWithoutEmail.length} ta o'quvchida email yo'q</span>
+                  <span className="text-amber-700 dark:text-amber-300 font-semibold">{studentsWithoutEmail.length} ta o'quvchida email yo'q</span>
                 ) : errorCount > 0 ? (
-                  <span className="text-rose-700 font-semibold">{errorCount} ta muammoli o'quvchi</span>
+                  <span className="text-rose-700 dark:text-rose-400 font-semibold">{errorCount} ta muammoli o'quvchi</span>
                 ) : (
                   `Jami ${emailPool.length} ta pochta`
                 )}
@@ -1800,15 +1905,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <div className="space-y-5">
           {/* If Developer view has 0 classes: render clean welcoming liquid glass import prompt */}
           {activeProject === 'developer' && visibleClasses.length === 0 ? (
-            <div className="bg-gradient-to-br from-purple-500/10 via-white to-indigo-500/10 border-2 border-dashed border-purple-300 rounded-3xl p-8 text-center space-y-4 shadow-xs backdrop-blur-md">
+            <div className="bg-gradient-to-br from-purple-500/10 via-white to-indigo-500/10 dark:from-purple-950/50 dark:via-slate-900 dark:to-indigo-950/50 border-2 border-dashed border-purple-300 dark:border-purple-700/70 rounded-3xl p-8 text-center space-y-4 shadow-xs backdrop-blur-md">
               <div className="w-16 h-16 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center mx-auto shadow-lg shadow-purple-500/25">
                 <School className="w-8 h-8" />
               </div>
               <div className="max-w-md mx-auto space-y-1.5">
-                <h3 className="text-lg font-bold text-slate-900 tracking-tight">
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white tracking-tight">
                   "Besh Million Sun'iy Intellekt Yetakchilari" bo'limida hali sinflar yo'q
                 </h3>
-                <p className="text-xs text-slate-600 leading-relaxed">
+                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
                   "Bir million promter" (Coursera) bo'limidagi mavjud sinfni o'quvchilarining pasport va tug'ilgan sana ma'lumotlari bilan ushbu bo'limga to'g'ridan-to'g'ri import qilishingiz mumkin.
                 </p>
               </div>
@@ -1857,7 +1962,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           )}
 
           {/* Search & Filter Bar with Samsung Keyboard Glass Letter Popups */}
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-4 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+          <div className="bg-white dark:bg-slate-900/90 border border-slate-200/90 dark:border-slate-700/80 rounded-2xl p-4 shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
             <AnimatedGlassSearchInput
               value={searchQuery}
               onChange={setSearchQuery}
@@ -1868,11 +1973,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <div className="flex flex-wrap items-center gap-2.5">
               {/* Sinf filtri */}
               <div className="flex items-center gap-1.5">
-                <span className="text-xs text-slate-500 font-medium whitespace-nowrap">Sinf filtri:</span>
+                <span className="text-xs text-slate-500 dark:text-slate-400 font-medium whitespace-nowrap">Sinf filtri:</span>
                 <select
                   value={selectedClassId}
                   onChange={e => setSelectedClassId(e.target.value)}
-                  className="px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-xs font-semibold focus:outline-none focus:bg-white focus:border-blue-700 cursor-pointer"
+                  className="px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded-xl text-slate-900 dark:text-white text-xs font-semibold focus:outline-none focus:bg-white dark:focus:bg-slate-800 focus:border-blue-700 cursor-pointer"
                 >
                   <option value="all">Barcha sinflar ({totalActiveStudents})</option>
                   {activeProject === 'ai' && (
@@ -1896,13 +2001,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   onClick={() => setIsStatusDropdownOpen(prev => !prev)}
                   className={`px-3 py-2 rounded-xl text-xs font-semibold flex items-center gap-1.5 border transition-all cursor-pointer ${
                     selectedStatusFilters.length > 0
-                      ? 'bg-blue-50 border-blue-400 text-blue-900 shadow-2xs ring-1 ring-blue-300'
-                      : 'bg-slate-50 border-slate-300 text-slate-700 hover:bg-slate-100 hover:text-slate-900'
+                      ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-400 dark:border-sky-600 text-blue-900 dark:text-sky-200 shadow-2xs ring-1 ring-blue-300 dark:ring-sky-600/40'
+                      : 'bg-slate-50 dark:bg-slate-800 border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-900 dark:hover:text-white'
                   }`}
                   title="O'quvchilar holati bo'yicha saralash va filtrlash"
                 >
-                  <Filter className="w-3.5 h-3.5 text-blue-600 flex-shrink-0" />
-                  <span className="text-slate-500 font-normal">Holat:</span>
+                  <Filter className="w-3.5 h-3.5 text-blue-600 dark:text-sky-400 flex-shrink-0" />
+                  <span className="text-slate-500 dark:text-slate-400 font-normal">Holat:</span>
                   <span className="font-bold">
                     {selectedStatusFilters.length === 0
                       ? 'Barchasi'
@@ -1925,21 +2030,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       {selectedStatusFilters.length}
                     </span>
                   )}
-                  <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${isStatusDropdownOpen ? 'rotate-180 text-blue-600' : ''}`} />
+                  <ChevronDown className={`w-3.5 h-3.5 text-slate-400 transition-transform duration-200 ${isStatusDropdownOpen ? 'rotate-180 text-blue-600 dark:text-sky-400' : ''}`} />
                 </button>
 
                 {/* Dropdown panel */}
                 {isStatusDropdownOpen && (
-                  <div className="absolute right-0 top-full mt-2 w-76 z-50 bg-white border border-slate-200 rounded-2xl shadow-2xl p-3 space-y-2.5 animate-scale-up">
-                    <div className="flex items-center justify-between pb-1.5 border-b border-slate-100 px-1">
-                      <span className="text-[11px] font-bold text-slate-800 uppercase tracking-wider">
+                  <div className="absolute right-0 top-full mt-2 w-76 z-50 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-2xl p-3 space-y-2.5 animate-scale-up">
+                    <div className="flex items-center justify-between pb-1.5 border-b border-slate-100 dark:border-slate-800 px-1">
+                      <span className="text-[11px] font-bold text-slate-800 dark:text-slate-200 uppercase tracking-wider">
                         Holat Bo'yicha Tanlash
                       </span>
                       {selectedStatusFilters.length > 0 && (
                         <button
                           type="button"
                           onClick={() => setSelectedStatusFilters([])}
-                          className="text-[11px] font-semibold text-blue-600 hover:text-blue-800 hover:underline cursor-pointer"
+                          className="text-[11px] font-semibold text-blue-600 dark:text-sky-400 hover:text-blue-800 dark:hover:text-sky-300 hover:underline cursor-pointer"
                         >
                           Tozalash
                         </button>
@@ -1952,8 +2057,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         onClick={() => toggleStatusFilter('certified')}
                         className={`flex items-center justify-between p-2 rounded-xl text-xs cursor-pointer select-none transition-colors border ${
                           selectedStatusFilters.includes('certified')
-                            ? 'bg-emerald-50 text-emerald-950 font-bold border-emerald-300 ring-1 ring-emerald-200'
-                            : 'hover:bg-slate-50 text-slate-700 border-transparent'
+                            ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-950 dark:text-emerald-200 font-bold border-emerald-300 dark:border-emerald-700/70 ring-1 ring-emerald-200 dark:ring-emerald-800/60'
+                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-transparent'
                         }`}
                       >
                         <div className="flex items-center gap-2">
@@ -1968,7 +2073,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             <span>Tayyor</span>
                           </span>
                         </div>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
                           {statusCounts.certified} ta
                         </span>
                       </div>
@@ -1979,8 +2084,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           onClick={() => toggleStatusFilter('registered')}
                           className={`flex items-center justify-between p-2 rounded-xl text-xs cursor-pointer select-none transition-colors border ${
                             selectedStatusFilters.includes('registered')
-                              ? 'bg-indigo-50 text-indigo-950 font-bold border-indigo-300 ring-1 ring-indigo-200'
-                              : 'hover:bg-slate-50 text-slate-700 border-transparent'
+                              ? 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-950 dark:text-indigo-200 font-bold border-indigo-300 dark:border-indigo-700/70 ring-1 ring-indigo-200 dark:ring-indigo-800/60'
+                              : 'hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-transparent'
                           }`}
                         >
                           <div className="flex items-center gap-2">
@@ -1995,7 +2100,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                               <span>Ro'yxatdan o'tganlar</span>
                             </span>
                           </div>
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-indigo-100 dark:bg-indigo-950/80 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60">
                             {statusCounts.registered} ta
                           </span>
                         </div>
@@ -2006,8 +2111,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         onClick={() => toggleStatusFilter('error')}
                         className={`flex items-center justify-between p-2 rounded-xl text-xs cursor-pointer select-none transition-colors border ${
                           selectedStatusFilters.includes('error')
-                            ? 'bg-rose-50 text-rose-950 font-bold border-rose-300 ring-1 ring-rose-200'
-                            : 'hover:bg-slate-50 text-slate-700 border-transparent'
+                            ? 'bg-rose-50 dark:bg-rose-950/60 text-rose-950 dark:text-rose-200 font-bold border-rose-300 dark:border-rose-700/70 ring-1 ring-rose-200 dark:ring-rose-800/60'
+                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-transparent'
                         }`}
                       >
                         <div className="flex items-center gap-2">
@@ -2022,7 +2127,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             <span>Xatolik</span>
                           </span>
                         </div>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 dark:bg-rose-950/80 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60">
                           {statusCounts.error} ta
                         </span>
                       </div>
@@ -2032,8 +2137,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         onClick={() => toggleStatusFilter('pending')}
                         className={`flex items-center justify-between p-2 rounded-xl text-xs cursor-pointer select-none transition-colors border ${
                           selectedStatusFilters.includes('pending')
-                            ? 'bg-amber-50 text-amber-950 font-bold border-amber-300 ring-1 ring-amber-200'
-                            : 'hover:bg-slate-50 text-slate-700 border-transparent'
+                            ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-950 dark:text-amber-200 font-bold border-amber-300 dark:border-amber-700/70 ring-1 ring-amber-200 dark:ring-amber-800/60'
+                            : 'hover:bg-slate-50 dark:hover:bg-slate-800/80 text-slate-700 dark:text-slate-300 border-transparent'
                         }`}
                       >
                         <div className="flex items-center gap-2">
@@ -2048,27 +2153,27 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             <span>Kutilmoqda</span>
                           </span>
                         </div>
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 text-slate-700 border border-slate-200">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
                           {statusCounts.pending} ta
                         </span>
                       </div>
                     </div>
 
                     {/* Footer Actions */}
-                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-2">
                       <button
                         type="button"
                         onClick={() => {
                           setSelectedStatusFilters(allStatusKeys);
                         }}
-                        className="text-[11px] font-bold text-blue-700 hover:text-blue-900 hover:underline cursor-pointer"
+                        className="text-[11px] font-bold text-blue-700 dark:text-sky-400 hover:text-blue-900 dark:hover:text-sky-300 hover:underline cursor-pointer"
                       >
                         Barchasini tanlash (Kategoriyalash)
                       </button>
                       <button
                         type="button"
                         onClick={() => setIsStatusDropdownOpen(false)}
-                        className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-xs font-semibold cursor-pointer"
+                        className="px-2.5 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-lg text-xs font-semibold cursor-pointer"
                       >
                         Yopish
                       </button>
@@ -2086,8 +2191,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               onClick={() => setSelectedStatusFilters([])}
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                 selectedStatusFilters.length === 0
-                  ? 'bg-slate-900 text-white border-slate-900 shadow-xs'
-                  : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-900'
+                  ? 'bg-slate-900 dark:bg-sky-600 text-white border-slate-900 dark:border-sky-500 shadow-xs'
+                  : 'bg-white dark:bg-slate-900/80 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               Barchasi ({statusCounts.total})
@@ -2098,7 +2203,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                 selectedStatusFilters.length === 1 && selectedStatusFilters[0] === 'pending'
                   ? 'bg-amber-600 text-white border-amber-600 shadow-xs'
-                  : 'bg-white text-amber-800 border-amber-200 hover:bg-amber-50'
+                  : 'bg-white dark:bg-slate-900/80 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/60 hover:bg-amber-50 dark:hover:bg-amber-950/40'
               }`}
             >
               Kutilmoqda ({statusCounts.pending})
@@ -2110,7 +2215,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                   selectedStatusFilters.length === 1 && selectedStatusFilters[0] === 'registered'
                     ? 'bg-indigo-600 text-white border-indigo-600 shadow-xs'
-                    : 'bg-white text-indigo-800 border-indigo-200 hover:bg-indigo-50'
+                    : 'bg-white dark:bg-slate-900/80 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/60 hover:bg-indigo-50 dark:hover:bg-indigo-950/40'
                 }`}
               >
                 Ro'yxatdan o'tganlar ({statusCounts.registered})
@@ -2122,7 +2227,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                 selectedStatusFilters.length === 1 && selectedStatusFilters[0] === 'certified'
                   ? 'bg-emerald-600 text-white border-emerald-600 shadow-xs'
-                  : 'bg-white text-emerald-800 border-emerald-200 hover:bg-emerald-50'
+                  : 'bg-white dark:bg-slate-900/80 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/60 hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
               }`}
             >
               Tayyor ({statusCounts.certified})
@@ -2134,7 +2239,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
                   selectedStatusFilters.length === 1 && selectedStatusFilters[0] === 'error'
                     ? 'bg-rose-600 text-white border-rose-600 shadow-xs'
-                    : 'bg-white text-rose-800 border-rose-200 hover:bg-rose-50'
+                    : 'bg-white dark:bg-slate-900/80 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800/60 hover:bg-rose-50 dark:hover:bg-rose-950/40'
                 }`}
               >
                 Xatolik ({statusCounts.error})
@@ -2142,26 +2247,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             )}
           </div>
 
-          {/* Students Table in High Contrast Clean White Style */}
-          <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
-            <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+          {/* Students Table in High Contrast Clean White / Adaptive Dark Style */}
+          <div className="bg-white dark:bg-slate-900/90 apple-glass border border-slate-200/90 dark:border-slate-700/80 rounded-2xl overflow-hidden shadow-xs">
+            <div className="px-5 py-3.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex flex-wrap items-center justify-between gap-2">
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h3 className="font-bold text-slate-900 text-sm">O'quvchilar Ro'yxati</h3>
-                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-900 border border-emerald-300 text-[11px] font-bold shadow-2xs" title="Alt+V bosing: Buferdagi sertifikatni ro'yxatdagi navbatdagi o'quvchiga avtomatik biriktiradi">
-                    <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
+                  <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm">O'quvchilar Ro'yxati</h3>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800/70 text-[11px] font-bold shadow-2xs" title="Alt+V bosing: Buferdagi sertifikatni ro'yxatdagi navbatdagi o'quvchiga avtomatik biriktiradi">
+                    <Sparkles className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                     <span>Tezkor sertifikat qo'yish:</span>
-                    <kbd className="px-1.5 py-0.2 bg-white rounded border border-emerald-400 font-mono text-xs font-black text-emerald-900 shadow-2xs">Alt + V</kbd>
+                    <kbd className="px-1.5 py-0.2 bg-white dark:bg-slate-900 rounded border border-emerald-400 dark:border-emerald-700 font-mono text-xs font-black text-emerald-900 dark:text-emerald-300 shadow-2xs">Alt + V</kbd>
                   </span>
                 </div>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  <span className="text-blue-700 font-semibold">1 marta bosing</span> — nusxalash, <span className="text-blue-700 font-semibold">2 marta tez bosing</span> — tahrirlash
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                  <span className="text-blue-700 dark:text-sky-400 font-semibold">1 marta bosing</span> — nusxalash, <span className="text-blue-700 dark:text-sky-400 font-semibold">2 marta tez bosing</span> — tahrirlash
                 </p>
               </div>
               <div className="flex items-center gap-2">
                 {selectedStatusFilters.length === allStatusKeys.length && (
-                  <span className="text-[10px] sm:text-[11px] px-2.5 py-1 rounded-lg bg-blue-100 text-blue-900 font-bold border border-blue-200 flex items-center gap-1.5 shadow-2xs">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-blue-700" />
+                  <span className="text-[10px] sm:text-[11px] px-2.5 py-1 rounded-lg bg-blue-100 dark:bg-blue-950/60 text-blue-900 dark:text-sky-300 font-bold border border-blue-200 dark:border-blue-800/70 flex items-center gap-1.5 shadow-2xs">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-blue-700 dark:text-sky-400" />
                     <span>
                       {activeProject === 'developer'
                         ? "Tartib: Tayyor ➔ Ro'yxatdan o'tgan ➔ Xatolik ➔ Kutilmoqda"
@@ -2170,19 +2275,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </span>
                 )}
                 {selectedStatusFilters.length > 0 && selectedStatusFilters.length < allStatusKeys.length && (
-                  <span className="text-[10px] sm:text-[11px] px-2 py-0.5 rounded-lg bg-slate-200 text-slate-800 font-semibold border border-slate-300">
+                  <span className="text-[10px] sm:text-[11px] px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-800 dark:text-slate-200 font-semibold border border-slate-300 dark:border-slate-700">
                     Holat: {selectedStatusFilters.map(s => (s === 'certified' ? 'Tayyor' : s === 'registered' ? "Ro'yxatdan o'tgan" : s === 'error' ? 'Xatolik' : 'Kutilmoqda')).join(', ')}
                   </span>
                 )}
-                <span className="text-xs text-slate-700 font-mono font-bold bg-white px-2.5 py-1 rounded-lg border border-slate-200 shadow-2xs">
+                <span className="text-xs text-slate-700 dark:text-slate-200 font-mono font-bold bg-white dark:bg-slate-800 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 shadow-2xs">
                   {filteredStudents.length} nafar
                 </span>
               </div>
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-700">
-                <thead className="bg-slate-100/75 text-slate-600 uppercase text-[11px] font-bold tracking-wider border-b border-slate-200">
+              <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
+                <thead className="bg-slate-100/75 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 uppercase text-[11px] font-bold tracking-wider border-b border-slate-200 dark:border-slate-700/80">
                   <tr>
                     <th className="py-3 pl-5 pr-2">№</th>
                     <th className="py-3 px-3">O'quvchi F.I.SH</th>
@@ -2199,10 +2304,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     <th className="py-3 pr-5 pl-3 text-right">Amal</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 font-mono">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 font-mono">
                   {displayedStudents.length === 0 ? (
                     <tr>
-                      <td colSpan={7} className="py-12 text-center text-slate-400 font-sans">
+                      <td colSpan={7} className="py-12 text-center text-slate-400 dark:text-slate-500 font-sans">
                         O'quvchilar topilmadi.
                       </td>
                     </tr>
@@ -2217,8 +2322,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       return (
                         <tr
                           key={st.id}
-                          className={`hover:bg-slate-50/80 transition-colors select-none ${
-                            isError ? 'bg-rose-50/40' : st.isTeacher ? 'bg-purple-50/25' : isRegistered ? 'bg-indigo-50/25' : isDeveloperStudent ? 'hover:bg-purple-50/30' : ''
+                          className={`hover:bg-slate-50/80 dark:hover:bg-slate-800/60 transition-colors select-none ${
+                            isError ? 'bg-rose-50/40 dark:bg-rose-950/25' : st.isTeacher ? 'bg-purple-50/25 dark:bg-purple-950/20' : isRegistered ? 'bg-indigo-50/25 dark:bg-indigo-950/25' : isDeveloperStudent ? 'hover:bg-purple-50/30 dark:hover:bg-purple-950/20' : ''
                           }`}
                           onDoubleClick={() => {
                             if (st.isTeacher) {
@@ -2229,10 +2334,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             }
                           }}
                         >
-                          <td className="py-3 pl-5 pr-2 text-slate-400 font-medium">{idx + 1}</td>
+                          <td className="py-3 pl-5 pr-2 text-slate-400 dark:text-slate-500 font-medium">{idx + 1}</td>
 
                           {/* Full Name & Passport & Birth date */}
-                          <td className="py-3 px-3 font-sans font-semibold text-slate-900">
+                          <td className="py-3 px-3 font-sans font-semibold text-slate-900 dark:text-slate-100">
                             <div className="flex items-center gap-2">
                               <span
                                 onClick={(e) => {
@@ -2251,23 +2356,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                     onOpenStudentModal(st.rawStudent);
                                   }
                                 }}
-                                className="cursor-pointer hover:text-blue-700 hover:underline active:opacity-70 transition-all rounded px-1 -mx-1"
+                                className="cursor-pointer hover:text-blue-700 dark:hover:text-sky-400 hover:underline active:opacity-70 transition-all rounded px-1 -mx-1"
                                 title={isDeveloperStudent ? "1 marta bosing - loginni nusxalash (metrikadan keyin Ro'yxatdan o'tganlarga o'tadi), 2 marta - tahrirlash" : "1 marta bosing - F.I.SH nusxalash"}
                               >
                                 {st.fullName}
                               </span>
                               {st.isTeacher && (
-                                <span className="px-1.5 py-0.2 text-[9px] font-bold rounded bg-purple-100 text-purple-800 border border-purple-200 uppercase tracking-wider font-sans">
+                                <span className="px-1.5 py-0.2 text-[9px] font-bold rounded bg-purple-100 dark:bg-purple-950/70 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60 uppercase tracking-wider font-sans">
                                   USTOZ
                                 </span>
                               )}
                               {isDeveloperStudent && !st.isTeacher && (
-                                <span className="px-1.5 py-0.2 text-[9px] font-bold rounded bg-purple-100 text-purple-800 border border-purple-200 uppercase tracking-wider font-sans">
+                                <span className="px-1.5 py-0.2 text-[9px] font-bold rounded bg-purple-100 dark:bg-purple-950/70 text-purple-800 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60 uppercase tracking-wider font-sans">
                                   DASTURCHI
                                 </span>
                               )}
                               {isError && (
-                                <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-rose-100 text-rose-800 border border-rose-200 font-sans">
+                                <span className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60 font-sans">
                                   XATO
                                 </span>
                               )}
@@ -2276,7 +2381,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                             {/* Under name: if Developer student, show clickable login badge (hidden when column 4 already shows Login); if AI student, show small metrika */}
                             {isDeveloperStudent ? (
                               !isRegisteredFilterView ? (
-                                <div className="text-[11px] text-purple-700 font-mono mt-0.5 font-bold flex items-center gap-1.5">
+                                <div className="text-[11px] text-purple-700 dark:text-purple-300 font-mono mt-0.5 font-bold flex items-center gap-1.5">
                                   <button
                                     type="button"
                                     onClick={(e) => {
@@ -2286,7 +2391,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                     className={`px-1.5 py-0.5 rounded border flex items-center gap-1 cursor-pointer transition-all hover:scale-[1.02] active:scale-95 ${
                                       metrikaPrimedId === st.id
                                         ? 'bg-indigo-600 text-white border-indigo-700 shadow-xs animate-pulse'
-                                        : 'bg-purple-100 hover:bg-purple-200 text-purple-900 border-purple-200'
+                                        : 'bg-purple-100 dark:bg-purple-950/70 hover:bg-purple-200 dark:hover:bg-purple-900/70 text-purple-900 dark:text-purple-200 border-purple-200 dark:border-purple-800/60'
                                     }`}
                                     title="Loginni nusxalash (metrikadan keyin bossangiz Ro'yxatdan o'tganlarga o'tadi)"
                                   >
@@ -2296,13 +2401,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                 </div>
                               ) : (
                                 st.passportOrId && (
-                                  <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+                                  <div className="text-[10px] text-slate-400 dark:text-slate-500 font-mono mt-0.5">
                                     {st.passportOrId}{st.birthDate ? ` • ${st.birthDate}` : ''}
                                   </div>
                                 )
                               )
                             ) : (
-                              <div className="text-[11px] text-slate-500 font-mono mt-0.5 font-normal flex items-center gap-2">
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400 font-mono mt-0.5 font-normal flex items-center gap-2">
                                 {st.passportOrId ? (
                                   <span
                                     onClick={(e) => {
@@ -2313,13 +2418,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                       e.stopPropagation();
                                       handlePassportDoubleClick(st);
                                     }}
-                                    className="cursor-pointer hover:text-blue-700 hover:underline active:opacity-70 transition-all rounded px-1 -mx-1"
+                                    className="cursor-pointer hover:text-blue-700 dark:hover:text-sky-400 hover:underline active:opacity-70 transition-all rounded px-1 -mx-1"
                                     title="1 marta bosing - faqat 7 talik raqamni nusxalash, 2 marta tez bosing - tahrirlash (Ctrl+A / Ctrl+C da I-FR bilan nusxalash)"
                                   >
                                     {st.passportOrId}
                                   </span>
                                 ) : (
-                                  <span className="text-slate-400">ID yo'q</span>
+                                  <span className="text-slate-400 dark:text-slate-500">ID yo'q</span>
                                 )}
                                 <span>•</span>
                                 {st.birthDate ? (
@@ -2332,25 +2437,25 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                       e.stopPropagation();
                                       if (st.rawStudent) onOpenStudentModal(st.rawStudent);
                                     }}
-                                    className="cursor-pointer hover:text-blue-700 hover:underline active:opacity-70 transition-all rounded px-1 -mx-1"
+                                    className="cursor-pointer hover:text-blue-700 dark:hover:text-sky-400 hover:underline active:opacity-70 transition-all rounded px-1 -mx-1"
                                     title="1 marta bosing - nusxalash, 2 marta - tahrirlash"
                                   >
                                     {st.birthDate}
                                   </span>
                                 ) : (
-                                  <span className="text-slate-400">Sana yo'q</span>
+                                  <span className="text-slate-400 dark:text-slate-500">Sana yo'q</span>
                                 )}
                               </div>
                             )}
                           </td>
 
-                          <td className="py-3 px-3 text-slate-800 font-sans">
+                          <td className="py-3 px-3 text-slate-800 dark:text-slate-200 font-sans">
                             {st.isTeacher ? (
-                              <span className="px-2 py-0.5 rounded bg-purple-100 text-purple-800 text-[11px] font-bold border border-purple-200">
+                              <span className="px-2 py-0.5 rounded bg-purple-100 dark:bg-purple-950/70 text-purple-800 dark:text-purple-300 text-[11px] font-bold border border-purple-200 dark:border-purple-800/60">
                                 {st.badgeLabel}
                               </span>
                             ) : (
-                              <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-800 text-[11px] font-semibold border border-slate-200">
+                              <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-[11px] font-semibold border border-slate-200 dark:border-slate-700">
                                 {st.badgeLabel}
                               </span>
                             )}
@@ -2366,12 +2471,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                     e.stopPropagation();
                                     handleDeveloperLoginCopy(st);
                                   }}
-                                  className="px-2.5 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-950 border border-indigo-200 text-xs font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95"
+                                  className="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 text-indigo-950 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800/60 text-xs font-mono font-bold flex items-center gap-1.5 transition-all cursor-pointer shadow-2xs active:scale-95"
                                   title="Loginni nusxalash"
                                 >
-                                  <KeyRound className="w-3 h-3 text-indigo-600" />
+                                  <KeyRound className="w-3 h-3 text-indigo-600 dark:text-indigo-400" />
                                   <span>{devLoginText}</span>
-                                  <Copy className="w-2.5 h-2.5 text-indigo-500" />
+                                  <Copy className="w-2.5 h-2.5 text-indigo-500 dark:text-indigo-400" />
                                 </button>
                                 <span
                                   onClick={(e) => {
@@ -2380,7 +2485,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                     navigator.clipboard.writeText(pwd);
                                     showQuickToast(`🔑 Parol nusxalandi: "${pwd}"`);
                                   }}
-                                  className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 text-[11px] font-mono cursor-pointer transition-colors"
+                                  className="px-2 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700 text-[11px] font-mono cursor-pointer transition-colors"
                                   title="Parolni nusxalash"
                                 >
                                   {st.assignedPassword || 'MaktabPass2026!'}
@@ -2402,12 +2507,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                             markMetrikaCopied(st.id);
                                             showQuickToast(`📅 Tug'ilgan sana nusxalandi: "${m.formattedDate}"`);
                                           }}
-                                          className="px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-950 border border-indigo-200 text-xs font-mono font-bold flex items-center gap-1 transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
+                                          className="px-2 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 hover:bg-indigo-100 dark:hover:bg-indigo-900/70 text-indigo-950 dark:text-indigo-200 border border-indigo-200 dark:border-indigo-800/60 text-xs font-mono font-bold flex items-center gap-1 transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
                                           title="Tug'ilgan sanani nusxalash (02.06.2011)"
                                         >
-                                          <span className="text-[10px] text-indigo-500 font-sans font-medium">Sana:</span>
+                                          <span className="text-[10px] text-indigo-500 dark:text-indigo-400 font-sans font-medium">Sana:</span>
                                           <span>{m.formattedDate}</span>
-                                          <Copy className="w-2.5 h-2.5 text-indigo-500" />
+                                          <Copy className="w-2.5 h-2.5 text-indigo-500 dark:text-indigo-400" />
                                         </button>
                                       )}
 
@@ -2421,12 +2526,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                             markMetrikaCopied(st.id);
                                             showQuickToast(`🔢 Raqam nusxalandi: "${m.number}"`);
                                           }}
-                                          className="px-2 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-950 border border-purple-200 text-xs font-mono font-bold flex items-center gap-1 transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
+                                          className="px-2 py-1 rounded-lg bg-purple-50 dark:bg-purple-950/70 hover:bg-purple-100 dark:hover:bg-purple-900/70 text-purple-950 dark:text-purple-200 border border-purple-200 dark:border-purple-800/60 text-xs font-mono font-bold flex items-center gap-1 transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
                                           title="Metrika raqamini nusxalash (masalan: 0539632)"
                                         >
-                                          <span className="text-[10px] text-purple-500 font-sans font-medium">Raqam:</span>
+                                          <span className="text-[10px] text-purple-500 dark:text-purple-400 font-sans font-medium">Raqam:</span>
                                           <span>{m.number}</span>
-                                          <Copy className="w-2.5 h-2.5 text-purple-500" />
+                                          <Copy className="w-2.5 h-2.5 text-purple-500 dark:text-purple-400" />
                                         </button>
                                       )}
 
@@ -2440,12 +2545,12 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                             markMetrikaCopied(st.id);
                                             showQuickToast(`🔤 Seriya nusxalandi: "${m.series}"`);
                                           }}
-                                          className="px-2 py-1 rounded-lg bg-pink-50 hover:bg-pink-100 text-pink-950 border border-pink-200 text-xs font-mono font-bold flex items-center gap-1 transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
+                                          className="px-2 py-1 rounded-lg bg-pink-50 dark:bg-pink-950/70 hover:bg-pink-100 dark:hover:bg-pink-900/70 text-pink-950 dark:text-pink-200 border border-pink-200 dark:border-pink-800/60 text-xs font-mono font-bold flex items-center gap-1 transition-all cursor-pointer shadow-2xs hover:scale-105 active:scale-95"
                                           title="Metrika seriyasini nusxalash (masalan: I-FR)"
                                         >
-                                          <span className="text-[10px] text-pink-500 font-sans font-medium">Seriya:</span>
+                                          <span className="text-[10px] text-pink-500 dark:text-pink-400 font-sans font-medium">Seriya:</span>
                                           <span>{m.series}</span>
-                                          <Copy className="w-2.5 h-2.5 text-pink-500" />
+                                          <Copy className="w-2.5 h-2.5 text-pink-500 dark:text-pink-400" />
                                         </button>
                                       )}
 
@@ -2476,17 +2581,17 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                           markMetrikaCopied(st.id);
                                           showQuickToast(`📋 Barchasi nusxalandi: "${m.combined}"`);
                                         }}
-                                        className="px-1.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[10px] font-semibold flex items-center gap-0.5 transition-all cursor-pointer"
+                                        className="px-1.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-300 text-[10px] font-semibold flex items-center gap-0.5 transition-all cursor-pointer"
                                         title="Barchasini ketma-ket nusxalash (02.06.2011 0539632 I-FR)"
                                       >
-                                        <Copy className="w-2.5 h-2.5 text-slate-500" />
+                                        <Copy className="w-2.5 h-2.5 text-slate-500 dark:text-slate-400" />
                                         <span>Barchasi</span>
                                       </button>
                                     </div>
                                   );
                                 })()
                               ) : (
-                                <span className="text-slate-400 font-sans text-[11px] italic">
+                                <span className="text-slate-400 dark:text-slate-500 font-sans text-[11px] italic">
                                   Metrika kiritilmagan
                                 </span>
                               )
@@ -2505,13 +2610,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                       onOpenStudentModal(st.rawStudent);
                                     }
                                   }}
-                                  className="text-slate-800 font-mono text-[11px] cursor-pointer hover:text-blue-700 hover:underline active:opacity-70 transition-all rounded px-1 -mx-1 block"
+                                  className="text-slate-800 dark:text-slate-200 font-mono text-[11px] cursor-pointer hover:text-blue-700 dark:hover:text-sky-400 hover:underline active:opacity-70 transition-all rounded px-1 -mx-1 block"
                                   title="1 marta bosing - nusxalash"
                                 >
                                   {st.assignedEmail}
                                 </span>
                               ) : (
-                                <span className="text-slate-400 font-sans text-[11px] italic">
+                                <span className="text-slate-400 dark:text-slate-500 font-sans text-[11px] italic">
                                   Email biriktirilmagan
                                 </span>
                               )
@@ -2520,20 +2625,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
                           <td className="py-3 px-3 font-sans">
                             {isError ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-800 border border-rose-200">
-                                <AlertTriangle className="w-3 h-3 text-rose-600" /> Muammo
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60">
+                                <AlertTriangle className="w-3 h-3 text-rose-600 dark:text-rose-400" /> Muammo
                               </span>
                             ) : isCertified ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200">
-                                <CheckCircle className="w-3 h-3 text-emerald-600" /> Tayyor
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
+                                <CheckCircle className="w-3 h-3 text-emerald-600 dark:text-emerald-400" /> Tayyor
                               </span>
                             ) : isRegistered ? (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 text-indigo-800 border border-indigo-200">
-                                <CheckCircle2 className="w-3 h-3 text-indigo-600" /> Ro'yxatdan o'tgan
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60">
+                                <CheckCircle2 className="w-3 h-3 text-indigo-600 dark:text-indigo-400" /> Ro'yxatdan o'tgan
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 border border-slate-200">
-                                <Clock className="w-3 h-3 text-slate-400" /> Kutilmoqda
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+                                <Clock className="w-3 h-3 text-slate-400 dark:text-slate-500" /> Kutilmoqda
                               </span>
                             )}
                           </td>
@@ -2546,7 +2651,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                   target="_blank"
                                   rel="noopener noreferrer"
                                   onClick={e => e.stopPropagation()}
-                                  className="text-blue-700 hover:text-blue-800 font-semibold flex items-center gap-1 max-w-[120px] truncate"
+                                  className="text-blue-700 dark:text-sky-400 hover:text-blue-800 dark:hover:text-sky-300 font-semibold flex items-center gap-1 max-w-[120px] truncate"
                                   title={st.certificateLink}
                                 >
                                   <ExternalLink className="w-3 h-3 flex-shrink-0" />
@@ -2560,12 +2665,59 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                       handleFastPasteCertificateForStudent(st.rawStudent);
                                     }
                                   }}
-                                  className="p-1 text-slate-400 hover:text-blue-700 hover:bg-blue-50 rounded transition-colors cursor-pointer"
+                                  className="p-1 text-slate-400 hover:text-blue-700 dark:hover:text-sky-400 hover:bg-blue-50 dark:hover:bg-sky-950/50 rounded transition-colors cursor-pointer"
                                   title="Sertifikat havolasini yangilash / qayta qo'yish"
                                 >
                                   <RotateCcw className="w-3 h-3" />
                                 </button>
                               </div>
+                            ) : isDeveloperStudent ? (
+                              isRegistered ? (
+                                <button
+                                  type="button"
+                                  onClick={e => {
+                                    e.stopPropagation();
+                                    if (st.rawStudent) {
+                                      handleFastPasteCertificateForStudent(st.rawStudent);
+                                    }
+                                  }}
+                                  className="px-2.5 py-1 text-[11px] font-sans font-bold rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                                  title="Buferdagi sertifikatni ushbu o'quvchiga darhol biriktirish (Alt+V)"
+                                >
+                                  <Clipboard className="w-3.5 h-3.5" />
+                                  <span>Qo'yish</span>
+                                </button>
+                              ) : isError ? (
+                                <button
+                                  type="button"
+                                  onClick={e => {
+                                    e.stopPropagation();
+                                    if (st.rawStudent) {
+                                      handleQuickErrorWithClipboardLogin(st.rawStudent);
+                                    }
+                                  }}
+                                  className="px-2.5 py-1 text-[11px] font-mono font-bold rounded-lg bg-rose-50 dark:bg-rose-950/60 hover:bg-rose-100 dark:hover:bg-rose-900/70 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-800/70 flex items-center gap-1.5 transition-all cursor-pointer max-w-[165px]"
+                                  title={st.errorReason ? `${st.errorReason} — Qayta nusxalangan login bilan yangilash` : "Xatolik belgilangan"}
+                                >
+                                  <AlertTriangle className="w-3 h-3 text-rose-600 dark:text-rose-400 flex-shrink-0" />
+                                  <span className="truncate">{st.errorReason || 'Xatolik'}</span>
+                                </button>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={e => {
+                                    e.stopPropagation();
+                                    if (st.rawStudent) {
+                                      handleQuickErrorWithClipboardLogin(st.rawStudent);
+                                    }
+                                  }}
+                                  className="px-2.5 py-1 text-[11px] font-sans font-bold rounded-lg bg-rose-600 hover:bg-rose-700 text-white shadow-2xs flex items-center gap-1.5 transition-all cursor-pointer active:scale-95"
+                                  title="Nusxalangan loginni bazaga yozib xatolik deb belgilash (Login:nusxalangan_login)"
+                                >
+                                  <AlertTriangle className="w-3.5 h-3.5" />
+                                  <span>Xatolik</span>
+                                </button>
+                              )
                             ) : (
                               <button
                                 type="button"
@@ -2594,7 +2746,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                   e.stopPropagation();
                                   setActiveTab('teachers');
                                 }}
-                                className="px-2.5 py-1 text-xs font-sans font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 rounded border border-purple-200 transition-colors cursor-pointer"
+                                className="px-2.5 py-1 text-xs font-sans font-bold text-purple-700 dark:text-purple-300 bg-purple-50 dark:bg-purple-950/60 hover:bg-purple-100 dark:hover:bg-purple-900/70 rounded border border-purple-200 dark:border-purple-800/60 transition-colors cursor-pointer"
                               >
                                 Ustozlar paneli
                               </button>
@@ -2606,7 +2758,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                     e.stopPropagation();
                                     if (st.rawStudent) onOpenStudentModal(st.rawStudent);
                                   }}
-                                  className="px-2.5 py-1 text-xs font-sans font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded border border-slate-200 transition-colors cursor-pointer"
+                                  className="px-2.5 py-1 text-xs font-sans font-medium text-slate-700 dark:text-slate-200 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded border border-slate-200 dark:border-slate-700 transition-colors cursor-pointer"
                                 >
                                   Tahrirlash
                                 </button>
@@ -2624,7 +2776,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                       });
                                     }
                                   }}
-                                  className="p-1 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition-colors cursor-pointer"
+                                  className="p-1 text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/50 rounded transition-colors cursor-pointer"
                                   title="O'quvchini o'chirish"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
@@ -2641,15 +2793,15 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             {filteredStudents.length > rowLimit && (
-              <div className="px-5 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="text-slate-600 font-medium">
-                  Ko'rsatilmoqda: <strong>{displayedStudents.length}</strong> / <strong>{filteredStudents.length}</strong> nafar o'quvchi
+              <div className="px-5 py-3 bg-slate-50 dark:bg-slate-800/70 border-t border-slate-200 dark:border-slate-700/80 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-slate-600 dark:text-slate-400 font-medium">
+                  Ko'rsatilmoqda: <strong className="text-slate-900 dark:text-slate-100">{displayedStudents.length}</strong> / <strong className="text-slate-900 dark:text-slate-100">{filteredStudents.length}</strong> nafar o'quvchi
                 </span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setRowLimit(prev => prev + 80)}
-                    className="px-3 py-1.5 bg-white hover:bg-slate-100 text-slate-800 border border-slate-300 rounded-xl font-bold cursor-pointer transition-colors"
+                    className="px-3 py-1.5 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-800 dark:text-slate-200 border border-slate-300 dark:border-slate-700 rounded-xl font-bold cursor-pointer transition-colors"
                   >
                     +80 ko'proq ko'rsatish
                   </button>
@@ -2687,14 +2839,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
         <div className="space-y-5">
           {/* Track-Scoped Summary */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
-            <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
-              <span className="text-xs font-medium text-slate-500 block mb-1">
+            <div className="bg-white dark:bg-slate-900/90 apple-glass border border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 shadow-xs">
+              <span className="text-xs font-medium text-slate-500 dark:text-slate-400 block mb-1">
                 {activeProject === 'developer' ? "5M AI Yetakchilari Sinflar Tushumi" : "1M Promter Sinflar Tushumi"}
               </span>
-              <div className="text-xl font-bold text-slate-900">
-                {currentProjectPaidRevenue.toLocaleString()} <span className="text-xs font-normal text-slate-500">so'm</span>
+              <div className="text-xl font-bold text-slate-900 dark:text-white">
+                {currentProjectPaidRevenue.toLocaleString()} <span className="text-xs font-normal text-slate-500 dark:text-slate-400">so'm</span>
               </div>
-              <div className={`text-xs font-semibold mt-1 ${currentProjectRemainingDebt > 0 ? 'text-amber-800' : 'text-emerald-700'}`}>
+              <div className={`text-xs font-semibold mt-1 ${currentProjectRemainingDebt > 0 ? 'text-amber-800 dark:text-amber-300' : 'text-emerald-700 dark:text-emerald-400'}`}>
                 {currentProjectRemainingDebt > 0
                   ? `Qarz: ${currentProjectRemainingDebt.toLocaleString()} so'm`
                   : "Qarz yo'q"}
@@ -2702,40 +2854,40 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             {activeProject === 'ai' ? (
-              <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
-                <span className="text-xs font-medium text-purple-700 block mb-1">
+              <div className="bg-white dark:bg-slate-900/90 apple-glass border border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 shadow-xs">
+                <span className="text-xs font-medium text-purple-700 dark:text-purple-400 block mb-1">
                   Ustozlar Tushumi ({teacherCertificates.length} nafar)
                 </span>
-                <div className="text-xl font-bold text-purple-900">
-                  {teachersPaid.toLocaleString()} <span className="text-xs font-normal text-purple-600">so'm</span>
+                <div className="text-xl font-bold text-purple-900 dark:text-purple-200">
+                  {teachersPaid.toLocaleString()} <span className="text-xs font-normal text-purple-600 dark:text-purple-400">so'm</span>
                 </div>
-                <div className={`text-xs font-semibold mt-1 ${teachersDebt > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
+                <div className={`text-xs font-semibold mt-1 ${teachersDebt > 0 ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'}`}>
                   {teachersDebt > 0 ? `Qarz: ${teachersDebt.toLocaleString()} so'm` : "Qarz yo'q (100% to'langan)"}
                 </div>
               </div>
             ) : (
-              <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs">
-                <span className="text-xs font-medium text-purple-700 block mb-1">
+              <div className="bg-white dark:bg-slate-900/90 apple-glass border border-slate-200 dark:border-slate-700/80 rounded-2xl p-4 shadow-xs">
+                <span className="text-xs font-medium text-purple-700 dark:text-purple-400 block mb-1">
                   5M AI Yetakchilari Sertifikatlar
                 </span>
-                <div className="text-xl font-bold text-purple-900">
-                  {devCertifiedCount} <span className="text-xs font-normal text-purple-600">ta tayyor</span>
+                <div className="text-xl font-bold text-purple-900 dark:text-purple-200">
+                  {devCertifiedCount} <span className="text-xs font-normal text-purple-600 dark:text-purple-400">ta tayyor</span>
                 </div>
-                <div className="text-xs text-slate-600 font-semibold mt-1">
+                <div className="text-xs text-slate-600 dark:text-slate-400 font-semibold mt-1">
                   Hisoblangan jami: {devPotentialRevenue.toLocaleString()} so'm (7 000x)
                 </div>
               </div>
             )}
 
-            <div className="bg-emerald-50/80 border border-emerald-200 rounded-2xl p-4 shadow-xs">
-              <span className="text-xs font-medium text-emerald-800 block mb-1">
+            <div className="bg-emerald-50/80 dark:bg-emerald-950/40 apple-glass border border-emerald-200 dark:border-emerald-800/60 rounded-2xl p-4 shadow-xs">
+              <span className="text-xs font-medium text-emerald-800 dark:text-emerald-300 block mb-1">
                 {activeProject === 'developer' ? "5M Loyiha Jami Tushum" : "Umumiy Jami Tushum (1M Loyiha)"}
               </span>
-              <div className="text-xl font-bold text-emerald-900">
-                {grandTotalPaidRevenue.toLocaleString()} <span className="text-xs font-normal text-emerald-700">so'm</span>
+              <div className="text-xl font-bold text-emerald-900 dark:text-emerald-200">
+                {grandTotalPaidRevenue.toLocaleString()} <span className="text-xs font-normal text-emerald-700 dark:text-emerald-400">so'm</span>
               </div>
-              <div className="text-xs text-slate-700 font-semibold mt-1">
-                Jami Qolgan Qarz: <span className="text-rose-700 font-bold">{grandTotalRemainingDebt.toLocaleString()} so'm</span>
+              <div className="text-xs text-slate-700 dark:text-slate-300 font-semibold mt-1">
+                Jami Qolgan Qarz: <span className="text-rose-700 dark:text-rose-400 font-bold">{grandTotalRemainingDebt.toLocaleString()} so'm</span>
               </div>
             </div>
           </div>
@@ -2773,16 +2925,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             };
 
             return (
-          <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
-            <div className="px-5 py-4 border-b border-slate-200 bg-slate-50 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="bg-white dark:bg-slate-900/90 apple-glass border border-slate-200/90 dark:border-slate-700/80 rounded-2xl overflow-hidden shadow-xs">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <h3 className="font-bold text-slate-900 text-sm sm:text-base">
+                <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm sm:text-base">
                   {activeProject === 'developer'
                     ? "5M AI Yetakchilari — Sinflar Bo'yicha To'lovlar"
                     : "Bir Million Promter — Sinflar Bo'yicha To'lovlar"}
                 </h3>
-                <p className="text-xs text-slate-500">
-                  Har bir tayyor sertifikat uchun xizmat narxi: <b>{activeProject === 'developer' ? "7 000 so'm" : "5 000 so'm"}</b>. Qator ustiga bosib to'lov tarixi, vaqt izi va izohlarni ko'ring.
+                <p className="text-xs text-slate-500 dark:text-slate-400">
+                  Har bir tayyor sertifikat uchun xizmat narxi: <b className="text-slate-700 dark:text-slate-200">{activeProject === 'developer' ? "7 000 so'm" : "5 000 so'm"}</b>. Qator ustiga bosib to'lov tarixi, vaqt izi va izohlarni ko'ring.
                 </p>
               </div>
 
@@ -2792,8 +2944,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   onClick={() => setFinanceFilter('all')}
                   className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                     financeFilter === 'all'
-                      ? 'bg-slate-900 text-white border-slate-900'
-                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                      ? 'bg-slate-900 dark:bg-sky-600 text-white border-slate-900 dark:border-sky-500'
+                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   Barchasi ({visibleClasses.length})
@@ -2805,8 +2957,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     financeFilter === 'unverified'
                       ? 'bg-amber-600 text-white border-amber-600'
                       : unverifiedClassesCount > 0
-                      ? 'bg-amber-50 text-amber-900 border-amber-300 hover:bg-amber-100'
-                      : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'
+                      ? 'bg-amber-50 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border-amber-300 dark:border-amber-800/60 hover:bg-amber-100 dark:hover:bg-amber-900/60'
+                      : 'bg-white dark:bg-slate-900 text-slate-500 dark:text-slate-400 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   ⚠️ Tekshirish kerak ({unverifiedClassesCount})
@@ -2817,7 +2969,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                     financeFilter === 'debt'
                       ? 'bg-rose-600 text-white border-rose-600'
-                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   Qarzdorlar
@@ -2828,7 +2980,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   className={`px-2.5 py-1 rounded-lg text-xs font-semibold border transition-colors cursor-pointer ${
                     financeFilter === 'paid'
                       ? 'bg-emerald-600 text-white border-emerald-600'
-                      : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+                      : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   To'langanlar
@@ -2837,8 +2989,8 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs text-slate-700">
-                <thead className="bg-slate-100/75 text-slate-600 uppercase text-[11px] font-bold tracking-wider border-b border-slate-200">
+              <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
+                <thead className="bg-slate-100/75 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 uppercase text-[11px] font-bold tracking-wider border-b border-slate-200 dark:border-slate-700/80">
                   <tr>
                     <th className="py-3.5 pl-5 pr-3">Sinf Nomi</th>
                     <th className="py-3.5 px-3">Sinf Rahbari</th>
@@ -2850,10 +3002,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     <th className="py-3.5 pr-5 pl-3 text-right">Amal</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 font-mono">
+                <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 font-mono">
                   {filteredFinanceClasses.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="py-10 text-center text-slate-400 font-sans">
+                      <td colSpan={8} className="py-10 text-center text-slate-400 dark:text-slate-500 font-sans">
                         {visibleClasses.length === 0
                           ? "Ushbu loyihada hozircha sinflar mavjud emas."
                           : "Tanlangan filtr bo'yicha sinflar topilmadi."}
@@ -2876,55 +3028,55 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                           key={c.id}
                           className={`transition-colors cursor-pointer ${
                             c.paymentUnverified
-                              ? 'bg-amber-50/50 hover:bg-amber-50'
-                              : 'hover:bg-slate-50'
+                              ? 'bg-amber-50/50 dark:bg-amber-950/30 hover:bg-amber-50 dark:hover:bg-amber-950/50'
+                              : 'hover:bg-slate-50 dark:hover:bg-slate-800/60'
                           }`}
                           onClick={() => onOpenPaymentModal(c)}
                         >
-                          <td className="py-3.5 pl-5 pr-3 font-bold text-slate-900">
+                          <td className="py-3.5 pl-5 pr-3 font-bold text-slate-900 dark:text-slate-100">
                             <div className="flex flex-col items-start gap-1">
                               {c.isExternalSchool && (
                                 <span
-                                  className="px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase bg-rose-100 text-rose-800 border border-rose-300 tracking-wider shadow-2xs"
+                                  className="px-1.5 py-0.5 rounded text-[10px] font-extrabold uppercase bg-rose-100 dark:bg-rose-950/70 text-rose-800 dark:text-rose-300 border border-rose-300 dark:border-rose-800/60 tracking-wider shadow-2xs"
                                   title={`Boshqa maktab: ${c.schoolName || 'Boshqa maktab'}`}
                                 >
                                   bm {c.schoolName ? `• ${c.schoolName}` : ''}
                                 </span>
                               )}
-                              <span className="px-2.5 py-1 rounded bg-slate-100 border border-slate-200 text-xs">
+                              <span className="px-2.5 py-1 rounded bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-xs">
                                 {c.name}
                               </span>
                             </div>
                           </td>
-                          <td className="py-3.5 px-3 font-sans font-medium text-slate-900">{c.teacherName}</td>
+                          <td className="py-3.5 px-3 font-sans font-medium text-slate-900 dark:text-slate-100">{c.teacherName}</td>
                           <td className="py-3.5 px-3">{cStudents.length} nafar</td>
-                          <td className="py-3.5 px-3 text-emerald-800 font-bold">{cCertified} nafar</td>
+                          <td className="py-3.5 px-3 text-emerald-800 dark:text-emerald-400 font-bold">{cCertified} nafar</td>
                           <td className="py-3.5 px-3 font-semibold">{cTotalCost.toLocaleString('uz-UZ')} so'm</td>
                           <td className="py-3.5 px-3">
-                            <div className="text-emerald-800 font-semibold">
+                            <div className="text-emerald-800 dark:text-emerald-400 font-semibold">
                               {cPaid.toLocaleString('uz-UZ')} so'm
                             </div>
                             {(methodStr || lastDateStr || c.paymentNote) && (
-                              <div className="font-sans text-[10px] text-slate-500 mt-0.5 max-w-[200px] truncate" title={c.paymentNote || ''}>
+                              <div className="font-sans text-[10px] text-slate-500 dark:text-slate-400 mt-0.5 max-w-[200px] truncate" title={c.paymentNote || ''}>
                                 {[methodStr, lastDateStr, c.paymentNote].filter(Boolean).join(' • ')}
                               </div>
                             )}
                           </td>
                           <td className="py-3.5 px-3">
                             {c.paymentUnverified ? (
-                              <span className="inline-flex items-center gap-1 text-amber-900 font-sans font-bold text-[11px] bg-amber-100 px-2 py-0.5 rounded border border-amber-300">
+                              <span className="inline-flex items-center gap-1 text-amber-900 dark:text-amber-300 font-sans font-bold text-[11px] bg-amber-100 dark:bg-amber-950/70 px-2 py-0.5 rounded border border-amber-300 dark:border-amber-800/60">
                                 ⚠️ Tekshirish kerak
                               </span>
                             ) : isPaid ? (
-                              <span className="inline-flex items-center gap-1 text-emerald-800 font-sans font-bold text-[11px] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                              <span className="inline-flex items-center gap-1 text-emerald-800 dark:text-emerald-300 font-sans font-bold text-[11px] bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800/60">
                                 <CheckCircle2 className="w-3.5 h-3.5" /> To'liq to'langan
                               </span>
                             ) : cCertified === 0 && cPaid === 0 ? (
-                              <span className="text-slate-400 font-sans text-[11px]">
+                              <span className="text-slate-400 dark:text-slate-500 font-sans text-[11px]">
                                 0 so'm (sertifikat yo'q)
                               </span>
                             ) : (
-                              <span className="text-amber-800 font-bold">
+                              <span className="text-amber-800 dark:text-amber-300 font-bold">
                                 {cDebt.toLocaleString('uz-UZ')} so'm
                               </span>
                             )}
@@ -2939,7 +3091,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                               className={`px-3 py-1 text-xs font-sans font-semibold rounded-lg border transition-colors cursor-pointer ${
                                 c.paymentUnverified
                                   ? 'bg-amber-600 hover:bg-amber-700 text-white border-amber-600'
-                                  : 'bg-white hover:bg-slate-100 text-slate-800 border-slate-200'
+                                  : 'bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border-slate-200 dark:border-slate-700'
                               }`}
                             >
                               {c.paymentUnverified ? "Tekshirish" : "To'lov kiritish"}
@@ -2958,32 +3110,32 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
           {/* Teachers Financial Table (Only in AI mode) */}
           {activeProject === 'ai' && (
-            <div className="bg-white border border-slate-200/90 rounded-2xl overflow-hidden shadow-xs">
-              <div className="px-5 py-4 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
+            <div className="bg-white dark:bg-slate-900/90 apple-glass border border-slate-200/90 dark:border-slate-700/80 rounded-2xl overflow-hidden shadow-xs">
+              <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/60 flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-8 h-8 rounded-lg bg-purple-50 text-purple-700 flex items-center justify-center">
+                  <div className="w-8 h-8 rounded-lg bg-purple-50 dark:bg-purple-950/60 text-purple-700 dark:text-purple-400 flex items-center justify-center">
                     <GraduationCap className="w-4 h-4" />
                   </div>
                   <div>
-                    <h3 className="font-bold text-slate-900 text-sm sm:text-base">
+                    <h3 className="font-bold text-slate-900 dark:text-slate-100 text-sm sm:text-base">
                       Ustozlar Bo'yicha To'lovlar va Qarzdorlik Hisoboti
                     </h3>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-500 dark:text-slate-400">
                       O'qituvchilarning Coursera sertifikatlari uchun to'lov holati va qarzlari.
                     </p>
                   </div>
                 </div>
                 <button
                   onClick={() => setActiveTab('teachers')}
-                  className="px-3 py-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 border border-purple-200 rounded-xl text-xs font-bold transition-colors cursor-pointer"
+                  className="px-3 py-1.5 bg-purple-50 dark:bg-purple-950/60 hover:bg-purple-100 dark:hover:bg-purple-900/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60 rounded-xl text-xs font-bold transition-colors cursor-pointer"
                 >
                   Ustozlar bo'limiga o'tish →
                 </button>
               </div>
 
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs text-slate-700">
-                  <thead className="bg-slate-100/75 text-slate-600 uppercase text-[11px] font-bold tracking-wider border-b border-slate-200">
+                <table className="w-full text-left text-xs text-slate-700 dark:text-slate-300">
+                  <thead className="bg-slate-100/75 dark:bg-slate-800/80 text-slate-600 dark:text-slate-400 uppercase text-[11px] font-bold tracking-wider border-b border-slate-200 dark:border-slate-700/80">
                     <tr>
                       <th className="py-3.5 pl-5 pr-3">Ustoz F.I.SH</th>
                       <th className="py-3.5 px-3">Fani</th>
@@ -2994,10 +3146,10 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <th className="py-3.5 pr-5 pl-3 text-right">To'lov Holati</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-slate-100 font-mono">
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800/80 font-mono">
                     {teacherCertificates.length === 0 ? (
                       <tr>
-                        <td colSpan={7} className="py-8 text-center text-slate-400 font-sans">
+                        <td colSpan={7} className="py-8 text-center text-slate-400 dark:text-slate-500 font-sans">
                           Hozircha ustozlar kiritilmagan. "Ustozlar" bo'limi orqali yangi ustozlarni kiritishingiz mumkin.
                         </td>
                       </tr>
@@ -3007,42 +3159,42 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         const isPaid = debt <= 0;
 
                         return (
-                          <tr key={t.id} className="hover:bg-slate-50 transition-colors">
-                            <td className="py-3.5 pl-5 pr-3 font-bold text-slate-900 font-sans">
+                          <tr key={t.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/60 transition-colors">
+                            <td className="py-3.5 pl-5 pr-3 font-bold text-slate-900 dark:text-slate-100 font-sans">
                               {t.fullName}
                             </td>
-                            <td className="py-3.5 px-3 font-sans text-purple-700 font-semibold">
+                            <td className="py-3.5 px-3 font-sans text-purple-700 dark:text-purple-400 font-semibold">
                               {t.subject || '—'}
                             </td>
                             <td className="py-3.5 px-3 font-sans">
                               {t.status === 'certified' ? (
-                                <span className="text-emerald-700 font-bold">✓ Tayyor</span>
+                                <span className="text-emerald-700 dark:text-emerald-400 font-bold">✓ Tayyor</span>
                               ) : t.status === 'error' ? (
-                                <span className="text-rose-700 font-bold">✕ Xato</span>
+                                <span className="text-rose-700 dark:text-rose-400 font-bold">✕ Xato</span>
                               ) : (
-                                <span className="text-amber-700 font-medium">⏳ Kutilmoqda</span>
+                                <span className="text-amber-700 dark:text-amber-400 font-medium">⏳ Kutilmoqda</span>
                               )}
                             </td>
                             <td className="py-3.5 px-3 font-semibold">
                               {(t.price || 5000).toLocaleString()} so'm
                             </td>
-                            <td className="py-3.5 px-3 text-emerald-800 font-semibold">
+                            <td className="py-3.5 px-3 text-emerald-800 dark:text-emerald-400 font-semibold">
                               {(t.paidAmount || 0).toLocaleString()} so'm
                             </td>
                             <td className="py-3.5 px-3">
                               {isPaid ? (
-                                <span className="text-emerald-700 font-sans font-bold text-[11px]">
+                                <span className="text-emerald-700 dark:text-emerald-400 font-sans font-bold text-[11px]">
                                   Qarz yo'q
                                 </span>
                               ) : (
-                                <span className="text-rose-700 font-bold">
+                                <span className="text-rose-700 dark:text-rose-400 font-bold">
                                   {debt.toLocaleString()} so'm
                                 </span>
                               )}
                             </td>
                             <td className="py-3.5 pr-5 pl-3 text-right">
                               {isPaid ? (
-                                <span className="inline-flex items-center gap-1 text-emerald-800 font-sans font-bold text-[11px] bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                                <span className="inline-flex items-center gap-1 text-emerald-800 dark:text-emerald-300 font-sans font-bold text-[11px] bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded border border-emerald-200 dark:border-emerald-800/60">
                                   <CheckCircle2 className="w-3.5 h-3.5" /> To'liq to'langan
                                 </span>
                               ) : (
@@ -3056,7 +3208,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                                     });
                                     showQuickToast(`✅ ${t.fullName} uchun to'lov to'liq belgilandi`);
                                   }}
-                                  className="px-2.5 py-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-sans font-bold rounded-lg transition-colors cursor-pointer"
+                                  className="px-2.5 py-1 bg-emerald-50 dark:bg-emerald-950/60 hover:bg-emerald-100 dark:hover:bg-emerald-900/60 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60 text-xs font-sans font-bold rounded-lg transition-colors cursor-pointer"
                                 >
                                   To'liq to'landi
                                 </button>
@@ -3077,11 +3229,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* TAB 3: Email Pool & Accounts Management */}
       {activeTab === 'emails' && (
         <div className="space-y-5">
-          <div className="bg-white border border-slate-200/90 rounded-2xl p-5 sm:p-6 shadow-xs space-y-5">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-100 pb-4">
+          <div className="bg-white dark:bg-slate-900/90 apple-glass border border-slate-200/90 dark:border-slate-700/80 rounded-2xl p-5 sm:p-6 shadow-xs space-y-5">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-100 dark:border-slate-800 pb-4">
               <div>
-                <h3 className="text-base font-bold text-slate-900">Gmail Pochta Zaxira Boshqaruvi</h3>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <h3 className="text-base font-bold text-slate-900 dark:text-slate-100">Gmail Pochta Zaxira Boshqaruvi</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
                   Tizimga yangi o'quvchilar kiritilganda avtomatik ushbu bo'sh pochtalardan navbat bilan biriktiriladi.
                 </p>
               </div>
@@ -3121,26 +3273,26 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-3">
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                <span className="text-xs text-slate-500 block mb-1">Jami Tizimdagi Emaillar:</span>
-                <span className="text-xl font-bold text-slate-900">{emailPool.length} ta</span>
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                <span className="text-xs text-slate-500 dark:text-slate-400 block mb-1">Jami Tizimdagi Emaillar:</span>
+                <span className="text-xl font-bold text-slate-900 dark:text-white">{emailPool.length} ta</span>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                <span className="text-xs text-slate-500 block mb-1">O'quvchilarga Taqsimlangan:</span>
-                <span className="text-xl font-bold text-emerald-700">
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                <span className="text-xs text-slate-500 dark:text-slate-400 block mb-1">O'quvchilarga Taqsimlangan:</span>
+                <span className="text-xl font-bold text-emerald-700 dark:text-emerald-400">
                   {emailPool.filter(e => e.isUsed).length} ta
                 </span>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-                <span className="text-xs text-slate-500 block mb-1">Zaxiradagi Bo'sh Emaillar:</span>
-                <span className="text-xl font-bold text-blue-700">{unusedEmails} ta</span>
+              <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700">
+                <span className="text-xs text-slate-500 dark:text-slate-400 block mb-1">Zaxiradagi Bo'sh Emaillar:</span>
+                <span className="text-xl font-bold text-blue-700 dark:text-sky-400">{unusedEmails} ta</span>
               </div>
 
-              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
-                <span className="text-xs text-amber-700 block mb-1">Emaili Yo'q O'quvchilar:</span>
-                <span className="text-xl font-bold text-amber-900">{studentsWithoutEmail.length} nafar</span>
+              <div className="p-3.5 rounded-xl bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60">
+                <span className="text-xs text-amber-700 dark:text-amber-400 block mb-1">Emaili Yo'q O'quvchilar:</span>
+                <span className="text-xl font-bold text-amber-900 dark:text-amber-200">{studentsWithoutEmail.length} nafar</span>
               </div>
             </div>
 
@@ -3154,7 +3306,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               return (
                 <div className="space-y-2.5 pt-1">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-slate-800">
+                    <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
                       Pochtalar ro'yxati ({displayedPool.length} / {filteredPool.length} ta ko'rsatilmoqda):
                     </span>
                     <input
@@ -3165,28 +3317,28 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                         setEmailLimit(48);
                       }}
                       placeholder="Email qidirish..."
-                      className="px-3 py-1.5 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-800 focus:outline-none focus:bg-white focus:border-blue-600 sm:w-64"
+                      className="px-3 py-1.5 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-xs text-slate-800 dark:text-slate-100 focus:outline-none focus:bg-white dark:focus:bg-slate-900 focus:border-blue-600 dark:focus:border-sky-500 sm:w-64"
                     />
                   </div>
-                  <div className="max-h-80 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50/50 p-2.5">
+                  <div className="max-h-80 overflow-y-auto rounded-xl border border-slate-200 dark:border-slate-700/80 bg-slate-50/50 dark:bg-slate-950/50 p-2.5">
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2">
                       {displayedPool.map((item) => (
                         <div
                           key={item.email}
                           className={`p-2.5 rounded-lg border text-xs font-mono flex items-center justify-between ${
                             item.isUsed
-                              ? 'bg-white border-slate-200 text-slate-500'
-                              : 'bg-blue-50/50 border-blue-200 text-blue-900'
+                              ? 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400'
+                              : 'bg-blue-50/50 dark:bg-sky-950/40 border-blue-200 dark:border-sky-800/60 text-blue-900 dark:text-sky-200'
                           }`}
                         >
                           <div className="truncate mr-2">
                             <div className="truncate font-semibold">{item.email}</div>
-                            <div className="text-[10px] text-slate-500 font-sans">
+                            <div className="text-[10px] text-slate-500 dark:text-slate-400 font-sans">
                               Parol: {item.password || '—'}
                             </div>
                           </div>
                           <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                            item.isUsed ? 'bg-slate-100 text-slate-600' : 'bg-blue-100 text-blue-800'
+                            item.isUsed ? 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300' : 'bg-blue-100 dark:bg-sky-900/60 text-blue-800 dark:text-sky-300'
                           }`}>
                             {item.isUsed ? "Ulangan" : "Bo'sh"}
                           </span>
@@ -3196,13 +3348,13 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   </div>
                   {filteredPool.length > emailLimit && (
                     <div className="flex items-center justify-between pt-1">
-                      <span className="text-[11px] text-slate-500">
+                      <span className="text-[11px] text-slate-500 dark:text-slate-400">
                         Yana {filteredPool.length - emailLimit} ta email bor
                       </span>
                       <button
                         type="button"
                         onClick={() => setEmailLimit(prev => prev + 60)}
-                        className="px-3 py-1.5 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-xs font-bold text-slate-800 cursor-pointer"
+                        className="px-3 py-1.5 rounded-lg bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-800 dark:text-slate-200 cursor-pointer"
                       >
                         +60 ta ko'proq ko'rsatish
                       </button>
@@ -3238,142 +3390,142 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
       {/* Modal: Single Student Addition (Clean White Apple Dialog with strict conflict detection & unique email) */}
       {isAddingStudent && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in overflow-y-auto">
-          <div className="relative w-full max-w-md bg-white border border-slate-300 rounded-2xl shadow-2xl p-6 my-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/75 backdrop-blur-xs animate-fade-in overflow-y-auto">
+          <div className="relative w-full max-w-md bg-white dark:bg-slate-900 apple-glass-elevated border border-slate-300 dark:border-slate-700 rounded-2xl shadow-2xl p-6 my-6">
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-bold text-slate-900">Yakka O'quvchi Qo'shish</h3>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Yakka O'quvchi Qo'shish</h3>
               <button
                 type="button"
                 onClick={() => setIsAddingStudent(false)}
-                className="p-1 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 cursor-pointer"
+                className="p-1 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
                 title="Yopish (ESC)"
               >
                 <Trash2 className="hidden" />
-                <span className="text-xs font-mono text-slate-400">[ESC]</span>
+                <span className="text-xs font-mono text-slate-400 dark:text-slate-500">[ESC]</span>
               </button>
             </div>
 
             {/* CONFLICT NOTICES WITH COMPLETE STUDENT DETAILS (Dismissible & Project-Scoped) */}
             {newStudentConflicts.hasPassportConflict && !dismissedNewConflicts.passport && newStudentConflicts.conflictingStudentByPassport && (
-              <div className="mb-4 p-4 bg-rose-50 border-2 border-rose-300 rounded-xl text-xs text-rose-950 space-y-2 animate-scale-up">
+              <div className="mb-4 p-4 bg-rose-50 dark:bg-rose-950/50 border-2 border-rose-300 dark:border-rose-800/70 rounded-xl text-xs text-rose-950 dark:text-rose-200 space-y-2 animate-scale-up">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 font-bold text-rose-800">
-                    <AlertOctagon className="w-4 h-4 text-rose-600 flex-shrink-0" />
+                  <div className="flex items-center gap-2 font-bold text-rose-800 dark:text-rose-300">
+                    <AlertOctagon className="w-4 h-4 text-rose-600 dark:text-rose-400 flex-shrink-0" />
                     <span className="text-sm">Pasport / ID seriyasi takrorlandi!</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setDismissedNewConflicts(p => ({ ...p, passport: true }))}
-                    className="px-2 py-1 text-[11px] font-bold bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 rounded-lg cursor-pointer"
+                    className="px-2 py-1 text-[11px] font-bold bg-white dark:bg-slate-900 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-700 rounded-lg cursor-pointer"
                   >
                     Yopish / Ruxsat
                   </button>
                 </div>
-                <p className="leading-relaxed text-[11px] text-rose-900">
+                <p className="leading-relaxed text-[11px] text-rose-900 dark:text-rose-200">
                   Ushbu pasport seriyasi (<strong>{newStudentPassport}</strong>) joriy yo'nalishda avvaldan kiritilgan:
                 </p>
-                <div className="bg-white/90 rounded-lg p-3 border border-rose-200 space-y-1.5 font-mono text-[11px] text-slate-800">
-                  <div className="flex justify-between items-center border-b border-slate-100 pb-1 font-sans">
-                    <span className="text-slate-500 font-medium">O'quvchi F.I.SH:</span>
-                    <span className="font-bold text-slate-900">{newStudentConflicts.conflictingStudentByPassport.fullName}</span>
+                <div className="bg-white/90 dark:bg-slate-900/90 rounded-lg p-3 border border-rose-200 dark:border-rose-800/60 space-y-1.5 font-mono text-[11px] text-slate-800 dark:text-slate-200">
+                  <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-1 font-sans">
+                    <span className="text-slate-500 dark:text-slate-400 font-medium">O'quvchi F.I.SH:</span>
+                    <span className="font-bold text-slate-900 dark:text-white">{newStudentConflicts.conflictingStudentByPassport.fullName}</span>
                   </div>
-                  <div className="flex justify-between items-center border-b border-slate-100 pb-1">
-                    <span className="text-slate-500 font-sans font-medium">Sinfi:</span>
-                    <span className="font-semibold text-blue-700 font-sans">
+                  <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-1">
+                    <span className="text-slate-500 dark:text-slate-400 font-sans font-medium">Sinfi:</span>
+                    <span className="font-semibold text-blue-700 dark:text-sky-400 font-sans">
                       {newStudentConflicts.conflictingClassByPassport ? `${newStudentConflicts.conflictingClassByPassport.name} sinfi (${newStudentConflicts.conflictingClassByPassport.teacherName})` : 'Noma\'lum'}
                     </span>
                   </div>
-                  <div className="flex justify-between items-center border-b border-slate-100 pb-1">
-                    <span className="text-slate-500 font-sans font-medium">Tug'ilgan sana:</span>
+                  <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-1">
+                    <span className="text-slate-500 dark:text-slate-400 font-sans font-medium">Tug'ilgan sana:</span>
                     <span>{newStudentConflicts.conflictingStudentByPassport.birthDate || 'Kiritilmagan'}</span>
                   </div>
-                  <div className="flex justify-between items-center border-b border-slate-100 pb-1">
-                    <span className="text-slate-500 font-sans font-medium">Pasport / ID:</span>
-                    <span className="font-bold text-slate-900">{newStudentConflicts.conflictingStudentByPassport.passportOrId}</span>
+                  <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-1">
+                    <span className="text-slate-500 dark:text-slate-400 font-sans font-medium">Pasport / ID:</span>
+                    <span className="font-bold text-slate-900 dark:text-white">{newStudentConflicts.conflictingStudentByPassport.passportOrId}</span>
                   </div>
                 </div>
               </div>
             )}
 
             {newStudentConflicts.hasCertificateConflict && !dismissedNewConflicts.certificate && newStudentConflicts.conflictingStudentByCertificate && (
-              <div className="mb-4 p-4 bg-rose-50 border-2 border-rose-300 rounded-xl text-xs text-rose-950 space-y-2 animate-scale-up">
+              <div className="mb-4 p-4 bg-rose-50 dark:bg-rose-950/50 border-2 border-rose-300 dark:border-rose-800/70 rounded-xl text-xs text-rose-950 dark:text-rose-200 space-y-2 animate-scale-up">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2 font-bold text-rose-800">
-                    <AlertOctagon className="w-4 h-4 text-rose-600 flex-shrink-0" />
+                  <div className="flex items-center gap-2 font-bold text-rose-800 dark:text-rose-300">
+                    <AlertOctagon className="w-4 h-4 text-rose-600 dark:text-rose-400 flex-shrink-0" />
                     <span className="text-sm">Sertifikat havolasi takrorlandi!</span>
                   </div>
                   <button
                     type="button"
                     onClick={() => setDismissedNewConflicts(p => ({ ...p, certificate: true }))}
-                    className="px-2 py-1 text-[11px] font-bold bg-white hover:bg-rose-100 text-rose-700 border border-rose-300 rounded-lg cursor-pointer"
+                    className="px-2 py-1 text-[11px] font-bold bg-white dark:bg-slate-900 hover:bg-rose-100 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-700 rounded-lg cursor-pointer"
                   >
                     Yopish / Ruxsat
                   </button>
                 </div>
-                <p className="leading-relaxed text-[11px] text-rose-900">
+                <p className="leading-relaxed text-[11px] text-rose-900 dark:text-rose-200">
                   Ushbu sertifikat havolasi avvaldan joriy yo'nalishdagi o'quvchiga biriktirilgan:
                 </p>
-                <div className="bg-white/90 rounded-lg p-3 border border-rose-200 space-y-1.5 font-mono text-[11px] text-slate-800">
-                  <div className="flex justify-between items-center border-b border-slate-100 pb-1 font-sans">
-                    <span className="text-slate-500 font-medium">O'quvchi F.I.SH:</span>
-                    <span className="font-bold text-slate-900">{newStudentConflicts.conflictingStudentByCertificate.fullName}</span>
+                <div className="bg-white/90 dark:bg-slate-900/90 rounded-lg p-3 border border-rose-200 dark:border-rose-800/60 space-y-1.5 font-mono text-[11px] text-slate-800 dark:text-slate-200">
+                  <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-1 font-sans">
+                    <span className="text-slate-500 dark:text-slate-400 font-medium">O'quvchi F.I.SH:</span>
+                    <span className="font-bold text-slate-900 dark:text-white">{newStudentConflicts.conflictingStudentByCertificate.fullName}</span>
                   </div>
-                  <div className="flex justify-between items-center border-b border-slate-100 pb-1">
-                    <span className="text-slate-500 font-sans font-medium">Sinfi:</span>
-                    <span className="font-semibold text-blue-700 font-sans">
+                  <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-1">
+                    <span className="text-slate-500 dark:text-slate-400 font-sans font-medium">Sinfi:</span>
+                    <span className="font-semibold text-blue-700 dark:text-sky-400 font-sans">
                       {newStudentConflicts.conflictingClassByCertificate ? `${newStudentConflicts.conflictingClassByCertificate.name} sinfi (${newStudentConflicts.conflictingClassByCertificate.teacherName})` : 'Noma\'lum'}
                     </span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-slate-500 font-sans font-medium">Pasport / ID:</span>
-                    <span className="font-bold text-slate-900">{newStudentConflicts.conflictingStudentByCertificate.passportOrId || '—'}</span>
+                    <span className="text-slate-500 dark:text-slate-400 font-sans font-medium">Pasport / ID:</span>
+                    <span className="font-bold text-slate-900 dark:text-white">{newStudentConflicts.conflictingStudentByCertificate.passportOrId || '—'}</span>
                   </div>
                 </div>
               </div>
             )}
 
             {newStudentConflicts.hasNameConflict && newStudentConflicts.conflictingStudentByName && (
-              <div className="mb-4 p-4 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-950 space-y-2.5 animate-scale-up">
-                <div className="flex items-center gap-2 font-bold text-amber-800">
-                  <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0" />
+              <div className="mb-4 p-4 bg-amber-50 dark:bg-amber-950/50 border border-amber-300 dark:border-amber-800/70 rounded-xl text-xs text-amber-950 dark:text-amber-200 space-y-2.5 animate-scale-up">
+                <div className="flex items-center gap-2 font-bold text-amber-800 dark:text-amber-300">
+                  <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0" />
                   <span className="text-sm">Bu ismdagi o'quvchi tizimda mavjud!</span>
                 </div>
-                <p className="leading-relaxed text-[11px] text-amber-900">
+                <p className="leading-relaxed text-[11px] text-amber-900 dark:text-amber-200">
                   Tizimda allaqachon ushbu ism-familiyali o'quvchi mavjud:
                 </p>
-                <div className="bg-white/90 rounded-lg p-3 border border-amber-200 space-y-1.5 font-mono text-[11px] text-slate-800">
-                  <div className="flex justify-between items-center border-b border-slate-100 pb-1 font-sans">
-                    <span className="text-slate-500 font-medium">Mavjud o'quvchi:</span>
-                    <span className="font-bold text-slate-900">{newStudentConflicts.conflictingStudentByName.fullName}</span>
+                <div className="bg-white/90 dark:bg-slate-900/90 rounded-lg p-3 border border-amber-200 dark:border-amber-800/60 space-y-1.5 font-mono text-[11px] text-slate-800 dark:text-slate-200">
+                  <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-1 font-sans">
+                    <span className="text-slate-500 dark:text-slate-400 font-medium">Mavjud o'quvchi:</span>
+                    <span className="font-bold text-slate-900 dark:text-white">{newStudentConflicts.conflictingStudentByName.fullName}</span>
                   </div>
-                  <div className="flex justify-between items-center border-b border-slate-100 pb-1">
-                    <span className="text-slate-500 font-sans font-medium">Sinfi:</span>
-                    <span className="font-semibold text-blue-700 font-sans">
+                  <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-1">
+                    <span className="text-slate-500 dark:text-slate-400 font-sans font-medium">Sinfi:</span>
+                    <span className="font-semibold text-blue-700 dark:text-sky-400 font-sans">
                       {newStudentConflicts.conflictingClassByName ? `${newStudentConflicts.conflictingClassByName.name} sinfi (${newStudentConflicts.conflictingClassByName.teacherName})` : 'Noma\'lum'}
                     </span>
                   </div>
-                  <div className="flex justify-between items-center border-b border-slate-100 pb-1">
-                    <span className="text-slate-500 font-sans font-medium">Tug'ilgan sana:</span>
+                  <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-1">
+                    <span className="text-slate-500 dark:text-slate-400 font-sans font-medium">Tug'ilgan sana:</span>
                     <span>{newStudentConflicts.conflictingStudentByName.birthDate || 'Kiritilmagan'}</span>
                   </div>
-                  <div className="flex justify-between items-center border-b border-slate-100 pb-1">
-                    <span className="text-slate-500 font-sans font-medium">Pasport / ID:</span>
-                    <span className="font-bold text-slate-900">{newStudentConflicts.conflictingStudentByName.passportOrId || '—'}</span>
+                  <div className="flex justify-between items-center border-b border-slate-100 dark:border-slate-800 pb-1">
+                    <span className="text-slate-500 dark:text-slate-400 font-sans font-medium">Pasport / ID:</span>
+                    <span className="font-bold text-slate-900 dark:text-white">{newStudentConflicts.conflictingStudentByName.passportOrId || '—'}</span>
                   </div>
                   <div className="flex justify-between items-center">
-                    <span className="text-slate-500 font-sans font-medium">Email:</span>
-                    <span className="text-blue-700 font-semibold">{newStudentConflicts.conflictingStudentByName.assignedEmail || 'Mavjud emas'}</span>
+                    <span className="text-slate-500 dark:text-slate-400 font-sans font-medium">Email:</span>
+                    <span className="text-blue-700 dark:text-sky-400 font-semibold">{newStudentConflicts.conflictingStudentByName.assignedEmail || 'Mavjud emas'}</span>
                   </div>
                 </div>
                 <div className="pt-1 flex items-center justify-between gap-2">
-                  <span className="text-[11px] text-slate-600">Agar bu boshqa o'quvchi bo'lsa:</span>
+                  <span className="text-[11px] text-slate-600 dark:text-slate-400">Agar bu boshqa o'quvchi bo'lsa:</span>
                   <button
                     type="button"
                     onClick={() => setAllowDuplicateName(!allowDuplicateName)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       allowDuplicateName 
                         ? 'bg-emerald-600 text-white' 
-                        : 'bg-white text-slate-800 border border-amber-300 hover:bg-amber-100'
+                        : 'bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 border border-amber-300 dark:border-amber-700 hover:bg-amber-100 dark:hover:bg-amber-900/60'
                     }`}
                   >
                     {allowDuplicateName ? "✅ Bu boshqa o'quvchi (Tasdiqlandi)" : "Bu boshqa o'quvchimi? (Ruxsat berish)"}
@@ -3384,23 +3536,23 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
             <form onSubmit={handleCreateStudent} className="space-y-4">
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">O'quvchi F.I.SH:</label>
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">O'quvchi F.I.SH:</label>
                 <input
                   type="text"
                   placeholder="Masalan: Aliyev Vali Sanjar o'g'li"
                   value={newStudentName}
                   onChange={e => setNewStudentName(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 text-sm focus:outline-none focus:bg-white focus:border-blue-700"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white text-sm focus:outline-none focus:bg-white dark:focus:bg-slate-950 focus:border-blue-700 dark:focus:border-sky-500"
                   required
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">Sinfni tanlang:</label>
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">Sinfni tanlang:</label>
                 <select
                   value={newStudentClassId}
                   onChange={e => setNewStudentClassId(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 text-sm focus:outline-none focus:bg-white focus:border-blue-700"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white text-sm focus:outline-none focus:bg-white dark:focus:bg-slate-950 focus:border-blue-700 dark:focus:border-sky-500"
                 >
                   {(visibleClasses.length > 0 ? visibleClasses : classes).map(c => (
                     <option key={c.id} value={c.id}>
@@ -3412,60 +3564,60 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">Tug'ilgan sana:</label>
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">Tug'ilgan sana:</label>
                   <input
                     type="text"
                     placeholder="2010-04-15"
                     value={newStudentBirthDate}
                     onChange={e => setNewStudentBirthDate(e.target.value)}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 text-sm focus:outline-none focus:bg-white focus:border-blue-700"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white text-sm focus:outline-none focus:bg-white dark:focus:bg-slate-950 focus:border-blue-700 dark:focus:border-sky-500"
                   />
                 </div>
 
                 <div>
-                  <label className="text-xs font-semibold text-slate-700 block mb-1">Pasport / ID:</label>
+                  <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">Pasport / ID:</label>
                   <input
                     type="text"
                     placeholder="AA1234567"
                     value={newStudentPassport}
                     onChange={e => setNewStudentPassport(e.target.value.toUpperCase())}
-                    className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 text-sm focus:outline-none focus:bg-white focus:border-blue-700 uppercase"
+                    className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white text-sm focus:outline-none focus:bg-white dark:focus:bg-slate-950 focus:border-blue-700 dark:focus:border-sky-500 uppercase"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">Sertifikat havolasi (ixtiyoriy):</label>
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">Sertifikat havolasi (ixtiyoriy):</label>
                 <input
                   type="url"
                   placeholder={newStudentTargetTrack === 'developer' ? "https://omp.aistudy.uz/certificate?id=..." : "https://coursera.org/verify/..."}
                   value={newStudentCertLink}
                   onChange={e => setNewStudentCertLink(e.target.value)}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 text-xs focus:outline-none focus:bg-white focus:border-blue-700"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white text-xs focus:outline-none focus:bg-white dark:focus:bg-slate-950 focus:border-blue-700 dark:focus:border-sky-500"
                 />
               </div>
 
               {newStudentTargetTrack === 'developer' ? (
-                <div className="p-2.5 bg-purple-50 border border-purple-200 rounded-xl text-xs text-purple-900 flex items-center gap-2">
-                  <KeyRound className="w-4 h-4 text-purple-600 flex-shrink-0" />
+                <div className="p-2.5 bg-purple-50 dark:bg-purple-950/50 border border-purple-200 dark:border-purple-800/60 rounded-xl text-xs text-purple-900 dark:text-purple-200 flex items-center gap-2">
+                  <KeyRound className="w-4 h-4 text-purple-600 dark:text-purple-400 flex-shrink-0" />
                   <span>
                     O'quvchiga <strong>familya_ism</strong> formatida avtomatik login yaratiladi (Gmail sarflanmaydi).
                   </span>
                 </div>
               ) : (
-                <div className="p-2.5 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900 flex items-center gap-2">
-                  <Mail className="w-4 h-4 text-blue-600 flex-shrink-0" />
+                <div className="p-2.5 bg-blue-50 dark:bg-blue-950/50 border border-blue-200 dark:border-blue-800/60 rounded-xl text-xs text-blue-900 dark:text-blue-200 flex items-center gap-2">
+                  <Mail className="w-4 h-4 text-blue-600 dark:text-sky-400 flex-shrink-0" />
                   <span>
                     O'quvchiga zaxiradagi bo'sh Coursera emaillaridan <strong>noyob yangi email</strong> avtomatik biriktiriladi.
                   </span>
                 </div>
               )}
 
-              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200">
+              <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setIsAddingStudent(false)}
-                  className="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer"
+                  className="px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                 >
                   Bekor qilish (ESC)
                 </button>
@@ -3489,44 +3641,44 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* Modal: Class Settings & Official Certificate Dates Proof */}
       {editingClass && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in overflow-y-auto"
+          className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 dark:bg-slate-950/75 backdrop-blur-xs animate-fade-in overflow-y-auto"
           onClick={() => setEditingClass(null)}
         >
           <div
-            className={`relative w-full bg-white border border-slate-300 rounded-2xl shadow-2xl my-6 flex flex-col max-h-[92vh] transition-all ${
+            className={`relative w-full bg-white dark:bg-slate-900 apple-glass-elevated border border-slate-300 dark:border-slate-700 rounded-2xl shadow-2xl my-6 flex flex-col max-h-[92vh] transition-all ${
               classSettingsTab === 'audit' ? 'max-w-2xl' : 'max-w-md'
             }`}
             onClick={e => e.stopPropagation()}
           >
             {/* Modal Header + Tabs */}
-            <div className="px-5 pt-4 pb-3 border-b border-slate-200 bg-slate-50 rounded-t-2xl space-y-3 flex-shrink-0">
+            <div className="px-5 pt-4 pb-3 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-800/70 rounded-t-2xl space-y-3 flex-shrink-0">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
                     {editingClass.name} sinfi parametrlari
                   </h3>
-                  <p className="text-[11px] text-slate-500">
-                    Sinf rahbari: <strong>{editingClass.teacherName}</strong>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                    Sinf rahbari: <strong className="text-slate-800 dark:text-slate-200">{editingClass.teacherName}</strong>
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setEditingClass(null)}
-                  className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-200 transition-colors cursor-pointer"
+                  className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors cursor-pointer"
                   title="Yopish (ESC)"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-1.5 bg-slate-200/70 p-1 rounded-xl">
+              <div className="grid grid-cols-2 gap-1.5 bg-slate-200/70 dark:bg-slate-950/70 p-1 rounded-xl">
                 <button
                   type="button"
                   onClick={() => setClassSettingsTab('general')}
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     classSettingsTab === 'general'
-                      ? 'bg-white text-slate-900 shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'bg-white dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   <Settings className="w-3.5 h-3.5" />
@@ -3538,7 +3690,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     classSettingsTab === 'audit'
                       ? 'bg-indigo-600 text-white shadow-xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                   }`}
                 >
                   <FileSearch className="w-3.5 h-3.5" />
@@ -3572,7 +3724,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             <form onSubmit={handleSaveClassEdit} className="p-5 sm:p-6 space-y-4 overflow-y-auto flex-1">
               {/* Loyiha Yo'nalishi / Sertifikat Turi */}
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1.5">
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1.5">
                   Loyiha yo'nalishi (Sertifikat turi):
                 </label>
                 <div className="grid grid-cols-2 gap-2">
@@ -3585,18 +3737,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     })}
                     className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                       editingClass.projectType !== 'developer'
-                        ? 'border-blue-600 bg-blue-50/70 shadow-xs ring-1 ring-blue-500'
-                        : 'border-slate-200 bg-white hover:bg-slate-50'
+                        ? 'border-blue-600 dark:border-sky-500 bg-blue-50/70 dark:bg-sky-950/50 shadow-xs ring-1 ring-blue-500'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-bold text-slate-900">🚀 Bir million promter</span>
+                      <span className="text-xs font-bold text-slate-900 dark:text-white">🚀 Bir million promter</span>
                       {editingClass.projectType !== 'developer' && (
-                        <span className="w-2 h-2 rounded-full bg-blue-600"></span>
+                        <span className="w-2 h-2 rounded-full bg-blue-600 dark:bg-sky-400"></span>
                       )}
                     </div>
-                    <p className="text-[10px] text-slate-500 leading-tight">AI Leaders & Coursera (email orqali)</p>
-                    <p className="text-[11px] font-bold text-blue-700 mt-1">5 000 so'm / o'quvchi</p>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">AI Leaders & Coursera (email orqali)</p>
+                    <p className="text-[11px] font-bold text-blue-700 dark:text-sky-400 mt-1">5 000 so'm / o'quvchi</p>
                   </button>
 
                   <button
@@ -3608,60 +3760,60 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     })}
                     className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${
                       editingClass.projectType === 'developer'
-                        ? 'border-indigo-600 bg-indigo-50/70 shadow-xs ring-1 ring-indigo-500'
-                        : 'border-slate-200 bg-white hover:bg-slate-50'
+                        ? 'border-indigo-600 dark:border-indigo-500 bg-indigo-50/70 dark:bg-indigo-950/50 shadow-xs ring-1 ring-indigo-500'
+                        : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
                   >
                     <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-bold text-indigo-950">💡 5M AI Yetakchilari</span>
+                      <span className="text-xs font-bold text-indigo-950 dark:text-indigo-200">💡 5M AI Yetakchilari</span>
                       {editingClass.projectType === 'developer' && (
-                        <span className="w-2 h-2 rounded-full bg-indigo-600"></span>
+                        <span className="w-2 h-2 rounded-full bg-indigo-600 dark:bg-indigo-400"></span>
                       )}
                     </div>
-                    <p className="text-[10px] text-slate-500 leading-tight">omp.aistudy.uz (login & Telegram bot)</p>
-                    <p className="text-[11px] font-bold text-indigo-700 mt-1">7 000 so'm / o'quvchi</p>
+                    <p className="text-[10px] text-slate-500 dark:text-slate-400 leading-tight">omp.aistudy.uz (login & Telegram bot)</p>
+                    <p className="text-[11px] font-bold text-indigo-700 dark:text-indigo-400 mt-1">7 000 so'm / o'quvchi</p>
                   </button>
                 </div>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">Sinf nomi (Masalan: 10-A):</label>
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">Sinf nomi (Masalan: 10-A):</label>
                 <input
                   type="text"
                   value={editingClass.name}
                   onChange={e => setEditingClass({ ...editingClass, name: e.target.value.toUpperCase() })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 text-sm focus:outline-none focus:bg-white focus:border-blue-700 uppercase"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white text-sm focus:outline-none focus:bg-white dark:focus:bg-slate-950 focus:border-blue-700 dark:focus:border-sky-500 uppercase"
                   required
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">Sinf rahbari (Ustoz F.I.SH):</label>
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">Sinf rahbari (Ustoz F.I.SH):</label>
                 <input
                   type="text"
                   value={editingClass.teacherName}
                   onChange={e => setEditingClass({ ...editingClass, teacherName: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 text-sm focus:outline-none focus:bg-white focus:border-blue-700"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white text-sm focus:outline-none focus:bg-white dark:focus:bg-slate-950 focus:border-blue-700 dark:focus:border-sky-500"
                   required
                 />
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-700 block mb-1">Telefon raqam:</label>
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block mb-1">Telefon raqam:</label>
                 <input
                   type="text"
                   value={editingClass.teacherPhone || ''}
                   onChange={e => setEditingClass({ ...editingClass, teacherPhone: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-slate-900 text-sm focus:outline-none focus:bg-white focus:border-blue-700"
+                  className="w-full px-3 py-2 bg-slate-50 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-lg text-slate-900 dark:text-white text-sm focus:outline-none focus:bg-white dark:focus:bg-slate-950 focus:border-blue-700 dark:focus:border-sky-500"
                 />
               </div>
 
               {/* Boshqa maktab tahrirlash */}
-              <div className="p-3 bg-slate-50 border border-slate-200 rounded-xl space-y-2">
+              <div className="p-3 bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 rounded-xl space-y-2">
                 <div className="flex items-center justify-between">
                   <div>
-                    <span className="text-xs font-bold text-slate-800 block">Boshqa maktab sinfimi?</span>
-                    <span className="text-[11px] text-slate-500">Admin panelda 'bm' belgisi bilan ko'rsatiladi</span>
+                    <span className="text-xs font-bold text-slate-800 dark:text-slate-200 block">Boshqa maktab sinfimi?</span>
+                    <span className="text-[11px] text-slate-500 dark:text-slate-400">Admin panelda 'bm' belgisi bilan ko'rsatiladi</span>
                   </div>
                   <button
                     type="button"
@@ -3676,7 +3828,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                     className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
                       editingClass.isExternalSchool
                         ? 'bg-rose-600 text-white shadow-xs'
-                        : 'bg-white text-slate-700 border border-slate-300 hover:bg-slate-100'
+                        : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800'
                     }`}
                   >
                     {editingClass.isExternalSchool ? '✓ Boshqa maktab' : 'Bizning maktab'}
@@ -3684,20 +3836,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </div>
 
                 {editingClass.isExternalSchool && (
-                  <div className="pt-2 border-t border-slate-200 animate-fade-in">
-                    <label className="text-[11px] font-bold text-rose-800 block mb-1">Qaysi maktab nomi (ustoz panelida qizil chiqadi):</label>
+                  <div className="pt-2 border-t border-slate-200 dark:border-slate-700 animate-fade-in">
+                    <label className="text-[11px] font-bold text-rose-800 dark:text-rose-300 block mb-1">Qaysi maktab nomi (ustoz panelida qizil chiqadi):</label>
                     <input
                       type="text"
                       value={editingClass.schoolName || ''}
                       placeholder="Masalan: 27-maktab"
                       onChange={e => setEditingClass({ ...editingClass, schoolName: e.target.value })}
-                      className="w-full px-3 py-1.5 bg-white border border-rose-300 rounded-lg text-xs font-bold text-rose-900 focus:outline-none focus:ring-2 focus:ring-rose-500"
+                      className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-rose-300 dark:border-rose-700 rounded-lg text-xs font-bold text-rose-900 dark:text-rose-200 focus:outline-none focus:ring-2 focus:ring-rose-500"
                     />
                   </div>
                 )}
               </div>
 
-              <div className="flex items-center justify-between pt-3 border-t border-slate-200">
+              <div className="flex items-center justify-between pt-3 border-t border-slate-200 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => {
@@ -3711,7 +3863,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       subtitle: "Ushbu sinf va unga biriktirilgan barcha o'quvchilar ro'yxatdan butunlay o'chiriladi."
                     });
                   }}
-                  className="text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2.5 py-1.5 rounded-lg border border-rose-200 transition-colors cursor-pointer"
+                  className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 dark:hover:text-rose-300 hover:bg-rose-50 dark:hover:bg-rose-950/50 px-2.5 py-1.5 rounded-lg border border-rose-200 dark:border-rose-800/60 transition-colors cursor-pointer"
                 >
                   Sinfni o'chirish
                 </button>
@@ -3720,7 +3872,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   <button
                     type="button"
                     onClick={() => setEditingClass(null)}
-                    className="px-3 py-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 rounded-lg hover:bg-slate-100 transition-colors"
+                    className="px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
                   >
                     Bekor qilish (ESC)
                   </button>
@@ -3776,32 +3928,32 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
       {/* In-App Delete Confirmation Modal (100% works inside iframe) */}
       {deleteConfirmation && deleteConfirmation.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
-          <div className="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-scale-up">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/75 backdrop-blur-xs animate-fade-in">
+          <div className="bg-white dark:bg-slate-900 apple-glass-elevated border border-slate-200 dark:border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4 animate-scale-up">
             <div className="flex items-start gap-3.5">
-              <div className="w-11 h-11 rounded-xl bg-rose-50 border border-rose-200 text-rose-600 flex items-center justify-center flex-shrink-0 shadow-xs">
+              <div className="w-11 h-11 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-200 dark:border-rose-800/60 text-rose-600 dark:text-rose-400 flex items-center justify-center flex-shrink-0 shadow-xs">
                 <Trash2 className="w-6 h-6" />
               </div>
               <div className="flex-1 min-w-0">
-                <h3 className="text-base font-bold text-slate-900">
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
                   {deleteConfirmation.type === 'class' ? "Sinfni o'chirish" : "O'quvchini o'chirish"}
                 </h3>
-                <p className="text-sm text-slate-600 mt-1">
-                  Haqiqatan ham <strong className="text-slate-900 font-semibold">{deleteConfirmation.name}</strong> ni butunlay o'chirib tashlamoqchimisiz?
+                <p className="text-sm text-slate-600 dark:text-slate-300 mt-1">
+                  Haqiqatan ham <strong className="text-slate-900 dark:text-white font-semibold">{deleteConfirmation.name}</strong> ni butunlay o'chirib tashlamoqchimisiz?
                 </p>
                 {deleteConfirmation.subtitle && (
-                  <p className="text-xs text-rose-600 font-medium mt-2 bg-rose-50/80 p-2.5 rounded-xl border border-rose-200">
+                  <p className="text-xs text-rose-600 dark:text-rose-300 font-medium mt-2 bg-rose-50/80 dark:bg-rose-950/50 p-2.5 rounded-xl border border-rose-200 dark:border-rose-800/60">
                     ⚠️ {deleteConfirmation.subtitle}
                   </p>
                 )}
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setDeleteConfirmation(null)}
-                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer"
               >
                 Bekor qilish (ESC)
               </button>
@@ -3878,31 +4030,31 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
       {/* Fast Certificate Paste Modal (100% resilient across all browsers & iframes) */}
       {fastPasteTarget && (
         <div 
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/75 backdrop-blur-xs animate-fade-in"
           onClick={() => setFastPasteTarget(null)}
         >
           <div 
-            className="bg-white border border-slate-300 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-scale-up"
+            className="bg-white dark:bg-slate-900 apple-glass-elevated border border-slate-300 dark:border-slate-700 rounded-2xl max-w-lg w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-scale-up"
             onClick={e => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-100 dark:border-slate-800 pb-3">
               <div className="flex items-center gap-2.5">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-300 text-emerald-700 flex items-center justify-center flex-shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800/70 text-emerald-700 dark:text-emerald-400 flex items-center justify-center flex-shrink-0">
                   <Award className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
                     Sertifikat Havolasini Qo'yish
                   </h3>
-                  <p className="text-xs text-slate-600 font-medium">
-                    O'quvchi: <strong className="text-emerald-900 font-bold">{fastPasteTarget.student.fullName}</strong>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
+                    O'quvchi: <strong className="text-emerald-900 dark:text-emerald-300 font-bold">{fastPasteTarget.student.fullName}</strong>
                   </p>
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => setFastPasteTarget(null)}
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-lg hover:bg-slate-100 transition-colors cursor-pointer text-sm font-bold"
+                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer text-sm font-bold"
                 title="Yopish (ESC)"
               >
                 ✕
@@ -3911,10 +4063,16 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
             <div className="space-y-3">
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-slate-700 flex items-center justify-between">
-                  <span>Coursera sertifikat havolasi:</span>
-                  <span className="text-[11px] text-blue-700 font-semibold font-mono">
-                    https://coursera.org/verify/...
+                <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 flex items-center justify-between">
+                  <span>
+                    {activeProject === 'developer'
+                      ? "5M AI Yetakchilari sertifikat havolasi:"
+                      : "Coursera sertifikat havolasi:"}
+                  </span>
+                  <span className="text-[11px] text-blue-700 dark:text-sky-400 font-semibold font-mono">
+                    {activeProject === 'developer'
+                      ? "https://omp.aistudy.uz/certificate?id=..."
+                      : "https://coursera.org/verify/..."}
                   </span>
                 </label>
 
@@ -3949,7 +4107,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       }
                     }}
                     placeholder="Havolani bu yerga qo'ying (Ctrl + V)..."
-                    className="w-full pl-3 pr-28 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl text-slate-900 font-mono focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 shadow-xs"
+                    className="w-full pl-3 pr-28 py-2.5 text-xs sm:text-sm bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-700 rounded-xl text-slate-900 dark:text-white font-mono focus:outline-none focus:border-emerald-600 focus:ring-2 focus:ring-emerald-500/20 shadow-xs"
                   />
 
                   <button
@@ -3971,7 +4129,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       fastPasteInputRef.current?.focus();
                       showQuickToast("⌨️ Iltimos klaviaturada Ctrl+V bosing", 2000);
                     }}
-                    className="absolute right-1.5 px-2.5 py-1.5 text-xs font-bold rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 flex items-center gap-1 transition-colors cursor-pointer"
+                    className="absolute right-1.5 px-2.5 py-1.5 text-xs font-bold rounded-lg bg-emerald-50 dark:bg-emerald-950/70 hover:bg-emerald-100 dark:hover:bg-emerald-900/70 text-emerald-800 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700 flex items-center gap-1 transition-colors cursor-pointer"
                     title="Buferdagi havolani olish"
                   >
                     <Clipboard className="w-3.5 h-3.5" />
@@ -3980,22 +4138,22 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                 </div>
               </div>
 
-              <div className="p-3 rounded-xl bg-blue-50/70 border border-blue-200 text-xs text-blue-950 space-y-1">
+              <div className="p-3 rounded-xl bg-blue-50/70 dark:bg-sky-950/40 border border-blue-200 dark:border-sky-800/60 text-xs text-blue-950 dark:text-sky-200 space-y-1">
                 <div className="font-bold flex items-center gap-1.5">
-                  <Sparkles className="w-3.5 h-3.5 text-blue-700" />
+                  <Sparkles className="w-3.5 h-3.5 text-blue-700 dark:text-sky-400" />
                   <span>Tezkor biriktirish va tekshirish:</span>
                 </div>
-                <p className="text-[11px] text-blue-900 leading-relaxed">
+                <p className="text-[11px] text-blue-900 dark:text-sky-200/90 leading-relaxed">
                   Havolani nusxalagan bo'lsangiz, shunchaki <strong>Ctrl + V</strong> bosing — tizim Coursera manzilini tekshirib, darhol o'quvchiga <strong>"Tayyor"</strong> maqomi bilan biriktiradi.
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100">
+            <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
               <button
                 type="button"
                 onClick={() => setFastPasteTarget(null)}
-                className="px-4 py-2 text-xs font-semibold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
+                className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer"
               >
                 Bekor qilish (ESC)
               </button>
@@ -4022,21 +4180,121 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
           </div>
         </div>
       )}
+
+      {/* Quick Error + Login Paste Modal (Fallback when browser blocks clipboard read) */}
+      {quickErrorLoginTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/75 backdrop-blur-xs animate-fade-in"
+          onClick={() => setQuickErrorLoginTarget(null)}
+        >
+          <div
+            className="bg-white dark:bg-slate-900 apple-glass-elevated border border-rose-300 dark:border-rose-800/70 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl space-y-4 animate-scale-up"
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3 border-b border-rose-100 dark:border-rose-900/60 pb-3">
+              <div className="flex items-center gap-2.5">
+                <div className="w-10 h-10 rounded-xl bg-rose-50 dark:bg-rose-950/60 border border-rose-300 dark:border-rose-800/60 text-rose-700 dark:text-rose-400 flex items-center justify-center flex-shrink-0">
+                  <AlertTriangle className="w-5 h-5" />
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    Xatolik va Ro'yxatdan O'tgan Login
+                  </h3>
+                  <p className="text-xs text-slate-600 dark:text-slate-300 font-medium">
+                    O'quvchi: <strong className="text-rose-900 dark:text-rose-300 font-bold">{quickErrorLoginTarget.student.fullName}</strong>
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setQuickErrorLoginTarget(null)}
+                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer text-sm font-bold"
+                title="Yopish (ESC)"
+              >
+                ✕
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              <label className="text-xs font-semibold text-slate-700 dark:text-slate-300 block">
+                Nusxalangan loginni joylashtiring (Ctrl + V):
+              </label>
+              <input
+                ref={quickErrorLoginInputRef}
+                autoFocus
+                type="text"
+                value={quickErrorLoginTarget.loginInput}
+                onChange={e =>
+                  setQuickErrorLoginTarget({
+                    ...quickErrorLoginTarget,
+                    loginInput: e.target.value,
+                  })
+                }
+                onPaste={e => {
+                  const pasted = e.clipboardData.getData('text').trim();
+                  if (pasted && !/^https?:\/\//i.test(pasted)) {
+                    e.preventDefault();
+                    setQuickErrorLoginTarget({
+                      ...quickErrorLoginTarget,
+                      loginInput: pasted,
+                    });
+                    setTimeout(() => {
+                      handleApplyErrorWithLogin(quickErrorLoginTarget.student, pasted);
+                    }, 30);
+                  }
+                }}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault();
+                    handleApplyErrorWithLogin(quickErrorLoginTarget.student, quickErrorLoginTarget.loginInput);
+                  } else if (e.key === 'Escape') {
+                    setQuickErrorLoginTarget(null);
+                  }
+                }}
+                placeholder="Avval ro'yxatdan o'tgan loginni Ctrl+V qiling..."
+                className="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white dark:bg-slate-800 border border-rose-300 dark:border-rose-700 rounded-xl text-slate-900 dark:text-white font-mono font-bold focus:outline-none focus:border-rose-600 focus:ring-2 focus:ring-rose-500/20 shadow-xs"
+              />
+              <p className="text-[11px] text-slate-600 dark:text-slate-300 bg-rose-50/70 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800/60 rounded-xl p-2.5">
+                Bazada o'quvchining logini almashtiriladi va xatolik sababiga <strong className="font-mono text-rose-900 dark:text-rose-300">Login:{quickErrorLoginTarget.loginInput.trim() || 'nusxalangan_login'}</strong> deb yoziladi.
+              </p>
+            </div>
+
+            <div className="flex items-center justify-end gap-2.5 pt-2 border-t border-slate-100 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={() => setQuickErrorLoginTarget(null)}
+                className="px-4 py-2 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-xl transition-colors cursor-pointer"
+              >
+                Bekor qilish (ESC)
+              </button>
+              <button
+                type="button"
+                disabled={!quickErrorLoginTarget.loginInput.trim()}
+                onClick={() => handleApplyErrorWithLogin(quickErrorLoginTarget.student, quickErrorLoginTarget.loginInput)}
+                className="px-5 py-2 text-xs font-bold text-white bg-rose-600 hover:bg-rose-700 disabled:opacity-50 rounded-xl shadow-xs transition-colors cursor-pointer flex items-center gap-1.5"
+              >
+                <AlertTriangle className="w-3.5 h-3.5" />
+                <span>Xatolik deb saqlash (Enter)</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       {/* 📥 MODAL: Import Existing Class into Developer Track */}
       {isImportToDevModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-xs animate-fade-in">
-          <div className="relative w-full max-w-lg bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-200 animate-scale-up">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 dark:bg-slate-950/75 backdrop-blur-xs animate-fade-in">
+          <div className="relative w-full max-w-lg bg-white dark:bg-slate-900 apple-glass-elevated rounded-3xl shadow-2xl overflow-hidden border border-slate-200 dark:border-slate-700 animate-scale-up">
             {/* Modal Header */}
-            <div className="px-6 py-4.5 bg-gradient-to-r from-purple-50 via-indigo-50 to-purple-50 border-b border-purple-100 flex items-center justify-between">
+            <div className="px-6 py-4.5 bg-gradient-to-r from-purple-50 via-indigo-50 to-purple-50 dark:from-purple-950/60 dark:via-indigo-950/60 dark:to-purple-950/60 border-b border-purple-100 dark:border-purple-900/60 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-purple-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-purple-500/20">
                   <Upload className="w-5 h-5" />
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-slate-900">
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
                     Sinfni "5M Sun'iy Intellekt Yetakchilari"ga Import Qilish
                   </h3>
-                  <p className="text-[11px] text-slate-500">
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400">
                     Besh Million Sun'iy Intellekt Yetakchilari (omp.aistudy.uz) yo'nalishi
                   </p>
                 </div>
@@ -4048,7 +4306,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                   setSelectedClassToImport(null);
                   setImportStep('select');
                 }}
-                className="p-1.5 text-slate-400 hover:text-slate-700 rounded-xl hover:bg-slate-100 transition-colors cursor-pointer"
+                className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -4057,24 +4315,24 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
             {/* Modal Body */}
             <div className="p-6 space-y-4 text-xs">
               {/* Important Isolation Warning */}
-              <div className="p-3.5 rounded-2xl bg-amber-50/80 border border-amber-200 text-amber-950 space-y-1">
+              <div className="p-3.5 rounded-2xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 text-amber-950 dark:text-amber-200 space-y-1">
                 <div className="font-bold flex items-center gap-1.5">
-                  <AlertCircle className="w-4 h-4 text-amber-700" />
+                  <AlertCircle className="w-4 h-4 text-amber-700 dark:text-amber-400" />
                   <span>Qat'iy Ma'lumot Izolyatsiyasi:</span>
                 </div>
-                <p className="text-[11px] text-amber-900 leading-relaxed">
+                <p className="text-[11px] text-amber-900 dark:text-amber-200/90 leading-relaxed">
                   "Bir million promter"da olingan Coursera sertifikatlari bu yerga <strong>ko'chirilmaydi</strong>. Faqat shaxsiy ma'lumotlar: <strong>F.I.SH, Pasport/Metrika seriyasi va Tug'ilgan sana</strong> o'tadi. Barcha o'quvchilar holati yangidan <strong>"Kutilmoqda"</strong> bo'ladi.
                 </p>
               </div>
 
               {importStep === 'select' ? (
                 <div className="space-y-3">
-                  <label className="block text-xs font-bold text-slate-800">
+                  <label className="block text-xs font-bold text-slate-800 dark:text-slate-200">
                     Qaysi sinfni "Besh million sun'iy intellekt yetakchilari" yo'nalishiga nusxalamoqchisiz?
                   </label>
                   
                   {classes.filter(c => c.projectType !== 'developer').length === 0 ? (
-                    <div className="p-6 text-center text-slate-400 bg-slate-50 rounded-2xl border border-slate-200">
+                    <div className="p-6 text-center text-slate-400 dark:text-slate-500 bg-slate-50 dark:bg-slate-800/60 rounded-2xl border border-slate-200 dark:border-slate-700">
                       "Bir million promter" bo'limida hali sinflar yo'q.
                     </div>
                   ) : (
@@ -4088,24 +4346,24 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                               setSelectedClassToImport(cls);
                               setImportStep('confirm_login');
                             }}
-                            className="p-3.5 rounded-2xl border border-slate-200 bg-white hover:bg-purple-50/50 hover:border-purple-300 transition-all flex items-center justify-between cursor-pointer group shadow-2xs hover:shadow-xs"
+                            className="p-3.5 rounded-2xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/70 hover:bg-purple-50/50 dark:hover:bg-purple-950/40 hover:border-purple-300 dark:hover:border-purple-700 transition-all flex items-center justify-between cursor-pointer group shadow-2xs hover:shadow-xs"
                           >
                             <div className="space-y-0.5">
-                              <div className="font-bold text-slate-900 group-hover:text-purple-900 flex items-center gap-2">
+                              <div className="font-bold text-slate-900 dark:text-white group-hover:text-purple-900 dark:group-hover:text-purple-300 flex items-center gap-2">
                                 <span>{cls.isExternalSchool ? `[bm] ` : ''}{cls.name} sinfi</span>
                                 {cls.isExternalSchool && cls.schoolName && (
-                                  <span className="text-[10px] text-slate-500 font-normal">({cls.schoolName})</span>
+                                  <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">({cls.schoolName})</span>
                                 )}
                               </div>
-                              <div className="text-[11px] text-slate-500">
+                              <div className="text-[11px] text-slate-500 dark:text-slate-400">
                                 Rahbar: {cls.teacherName}
                               </div>
                             </div>
                             <div className="flex items-center gap-2.5">
-                              <span className="px-2.5 py-1 rounded-xl bg-purple-100 text-purple-900 font-mono font-bold text-[11px]">
+                              <span className="px-2.5 py-1 rounded-xl bg-purple-100 dark:bg-purple-950/70 text-purple-900 dark:text-purple-200 font-mono font-bold text-[11px]">
                                 {count} o'quvchi
                               </span>
-                              <span className="text-purple-600 font-bold group-hover:translate-x-1 transition-transform">
+                              <span className="text-purple-600 dark:text-purple-400 font-bold group-hover:translate-x-1 transition-transform">
                                 ➔
                               </span>
                             </div>
@@ -4118,14 +4376,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
               ) : (
                 selectedClassToImport && (
                   <div className="space-y-4 animate-fade-in">
-                    <div className="p-4 rounded-2xl bg-purple-50 border border-purple-200 space-y-2 text-center">
+                    <div className="p-4 rounded-2xl bg-purple-50 dark:bg-purple-950/50 border border-purple-200 dark:border-purple-800/60 space-y-2 text-center">
                       <div className="w-12 h-12 rounded-2xl bg-purple-600 text-white flex items-center justify-center mx-auto shadow-md shadow-purple-500/20 font-bold text-lg">
                         💻
                       </div>
-                      <h4 className="text-sm font-black text-purple-950">
+                      <h4 className="text-sm font-black text-purple-950 dark:text-purple-200">
                         {selectedClassToImport.name} sinfida {students.filter(s => s.classId === selectedClassToImport.id).length} ta o'quvchi bor.
                       </h4>
-                      <p className="text-xs text-purple-800 leading-relaxed font-medium">
+                      <p className="text-xs text-purple-800 dark:text-purple-300 leading-relaxed font-medium">
                         Ularning barchasiga bir vaqtning o'zida <strong>'familya_ism'</strong> logini va <strong>'MaktabPass2026!'</strong> paroli berilsinmi?
                       </p>
                     </div>
@@ -4143,7 +4401,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <button
                         type="button"
                         onClick={() => handleExecuteImportToDeveloper(false)}
-                        className="w-full px-4 py-3 rounded-2xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold transition-all cursor-pointer shadow-2xs hover:scale-[1.02] active:scale-[0.98]"
+                        className="w-full px-4 py-3 rounded-2xl bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-700 text-xs font-bold transition-all cursor-pointer shadow-2xs hover:scale-[1.02] active:scale-[0.98]"
                       >
                         <span>Yo'q, keyinroq beraman</span>
                       </button>
@@ -4153,7 +4411,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
                       <button
                         type="button"
                         onClick={() => setImportStep('select')}
-                        className="text-xs text-slate-500 hover:text-slate-800 font-semibold hover:underline cursor-pointer"
+                        className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-slate-200 font-semibold hover:underline cursor-pointer"
                       >
                         ⬅️ Boshqa sinf tanlash
                       </button>
@@ -4168,24 +4426,24 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({
 
       {/* ✨ LIQUID GLASS NOTIFICATION MODAL (Animated Shimmer Pill) */}
       {liquidGlassNotification && liquidGlassNotification.isOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-md animate-fade-in">
-          <div className="relative w-full max-w-md bg-white/95 backdrop-blur-2xl border-2 border-purple-300/80 rounded-3xl shadow-[0_25px_60px_-15px_rgba(120,60,220,0.3)] p-6 space-y-4 animate-scale-up text-center overflow-hidden">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 dark:bg-slate-950/75 backdrop-blur-md animate-fade-in">
+          <div className="relative w-full max-w-md bg-white/95 dark:bg-slate-900/95 apple-glass-elevated backdrop-blur-2xl border-2 border-purple-300/80 dark:border-purple-700/70 rounded-3xl shadow-[0_25px_60px_-15px_rgba(120,60,220,0.3)] p-6 space-y-4 animate-scale-up text-center overflow-hidden">
             {/* Shimmer Highlight */}
-            <div className="absolute -inset-full bg-gradient-to-r from-transparent via-white/40 to-transparent rotate-45 pointer-events-none animate-pulse" />
+            <div className="absolute -inset-full bg-gradient-to-r from-transparent via-white/40 dark:via-white/10 to-transparent rotate-45 pointer-events-none animate-pulse" />
 
             <div className="w-14 h-14 rounded-2xl bg-gradient-to-tr from-purple-600 via-indigo-600 to-pink-600 text-white flex items-center justify-center mx-auto shadow-xl shadow-purple-500/30 font-bold text-2xl">
               ✨
             </div>
 
             <div className="space-y-1.5 relative z-10">
-              <h3 className="text-base font-black text-slate-900 tracking-tight">
+              <h3 className="text-base font-black text-slate-900 dark:text-white tracking-tight">
                 {liquidGlassNotification.title}
               </h3>
-              <p className="text-xs text-slate-600 leading-relaxed font-medium">
+              <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed font-medium">
                 {liquidGlassNotification.message}
               </p>
               {liquidGlassNotification.subDetails && (
-                <div className="mt-2 p-2.5 bg-purple-50/80 rounded-xl border border-purple-200 text-[11px] text-purple-900 font-medium">
+                <div className="mt-2 p-2.5 bg-purple-50/80 dark:bg-purple-950/50 rounded-xl border border-purple-200 dark:border-purple-800/60 text-[11px] text-purple-900 dark:text-purple-200 font-medium">
                   {liquidGlassNotification.subDetails}
                 </div>
               )}

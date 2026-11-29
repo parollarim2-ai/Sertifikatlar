@@ -4,6 +4,8 @@ import {
   parseStudentsFromText,
   parseSingleStudentLine,
   cleanFullName,
+  formatUzbekName,
+  SUMMARY_ROW_REGEX,
   extractBirthDate,
   extractPassportOrId,
   parseExcelSerialDate,
@@ -238,8 +240,8 @@ function extractStudentsFromRows(rawRows: any[][], colMap: TableColumnMap): { st
 
       const name = cleanFullName(rawName);
 
-      // Verify name is a genuine person name (not a table title or row count)
-      if (name && name.split(/\s+/).length >= 2 && !/^(?:f\.?i\.?sh|familiya|ism|o['`’ʻ]quvchi|№|t\/r|tartib)/i.test(name)) {
+      // Verify name is a genuine person name (not a table title, summary row, or row count)
+      if (name && !SUMMARY_ROW_REGEX.test(name) && name.split(/\s+/).length >= 2 && !/^(?:f\.?i\.?sh|familiya|ism|o['`’ʻ]?quvchi|№|t\/r|tartib)/i.test(name)) {
         // 1. Birth Date
         let bDate = '';
         if (colMap.birthDateCol !== -1 && row[colMap.birthDateCol] !== undefined && row[colMap.birthDateCol] !== null) {
@@ -411,6 +413,18 @@ function extractStudentsFromRows(rawRows: any[][], colMap: TableColumnMap): { st
   return { students, textLines };
 }
 
+function normalizeClassLetter(letter: string): string {
+  const cyrClassMap: Record<string, string> = {
+    'А': 'A', 'Б': 'B', 'В': 'V', 'Г': 'G', 'Д': 'D', 'Е': 'E', 'Ё': 'E',
+    'Ж': 'J', 'З': 'Z', 'И': 'I', 'Й': 'Y', 'К': 'K', 'Л': 'L', 'М': 'M',
+    'Н': 'N', 'О': 'O', 'П': 'P', 'Р': 'R', 'С': 'S', 'Т': 'T', 'У': 'U',
+    'Ф': 'F', 'Х': 'X', 'Ч': 'CH', 'Ш': 'SH', 'Э': 'E', 'Ю': 'YU', 'Я': 'YA',
+    'Ў': "O'", 'Қ': 'Q', 'Ғ': "G'", 'Ҳ': 'H',
+  };
+  const up = letter.toUpperCase();
+  return cyrClassMap[up] || up;
+}
+
 /**
  * Detects class name and teacher name from text or top rows
  */
@@ -421,7 +435,7 @@ function detectClassAndTeacher(rows: any[][], rawText: string, fileName: string)
   // 1. Try file name first (e.g. "6-A sinf.xlsx", "6A.xlsx", "6-A_oquvchilar.csv")
   const fileClassMatch = fileName.match(/\b([1-9]|1[0-1])\s*[-_ ]?\s*([A-Za-z\u0400-\u04FF])(?:\s*sinf|\b)/i);
   if (fileClassMatch) {
-    detectedClassName = `${fileClassMatch[1]}-${fileClassMatch[2].toUpperCase()}`;
+    detectedClassName = `${fileClassMatch[1]}-${normalizeClassLetter(fileClassMatch[2])}`;
   }
 
   // 2. Try top 25 rows
@@ -433,14 +447,14 @@ function detectClassAndTeacher(rows: any[][], rawText: string, fileName: string)
     if (!detectedClassName) {
       const classMatch = rowStr.match(/\b([1-9]|1[0-1])\s*[-_ ]?\s*([A-Za-z\u0400-\u04FF])(?:\s*sinf|\b)/i);
       if (classMatch) {
-        detectedClassName = `${classMatch[1]}-${classMatch[2].toUpperCase()}`;
+        detectedClassName = `${classMatch[1]}-${normalizeClassLetter(classMatch[2])}`;
       }
     }
 
     if (!detectedTeacherName) {
-      const teacherMatch = rowStr.match(/(?:sinf\s+rahbari|rahbar|o['`’ʻ]qituvchi|ustoz)[\s:]+([A-Za-z\u0400-\u04FF\s'\`’ʻ]{5,35})/i);
+      const teacherMatch = rowStr.match(/(?:sinf\s+rahbari|rahbar|o['`’ʻ]qituvchi|ustoz|мураббий|учитель)[\s:]+([A-Za-z\u0400-\u04FF\s'\`’ʻ]{5,35})/i);
       if (teacherMatch) {
-        detectedTeacherName = teacherMatch[1].trim();
+        detectedTeacherName = formatUzbekName(teacherMatch[1].trim());
       }
     }
   }
@@ -449,14 +463,14 @@ function detectClassAndTeacher(rows: any[][], rawText: string, fileName: string)
   if (!detectedClassName) {
     const textMatch = rawText.match(/\b([1-9]|1[0-1])\s*[-_ ]?\s*([A-Za-z\u0400-\u04FF])(?:\s*sinf|\b)/i);
     if (textMatch) {
-      detectedClassName = `${textMatch[1]}-${textMatch[2].toUpperCase()}`;
+      detectedClassName = `${textMatch[1]}-${normalizeClassLetter(textMatch[2])}`;
     }
   }
 
   if (!detectedTeacherName) {
-    const textTeacher = rawText.match(/(?:sinf\s+rahbari|rahbar|o['`’ʻ]qituvchi|ustoz)[\s:]+([A-Za-z\u0400-\u04FF\s'\`’ʻ]{5,35})/i);
+    const textTeacher = rawText.match(/(?:sinf\s+rahbari|rahbar|o['`’ʻ]qituvchi|ustoz|мураббий|учитель)[\s:]+([A-Za-z\u0400-\u04FF\s'\`’ʻ]{5,35})/i);
     if (textTeacher) {
-      detectedTeacherName = textTeacher[1].trim();
+      detectedTeacherName = formatUzbekName(textTeacher[1].trim());
     }
   }
 
@@ -529,7 +543,7 @@ export async function extractStudentsFromFile(file: File, requestedSheetName?: s
     if (!finalClassName && chosenSheetName) {
       const sheetClassMatch = chosenSheetName.match(/\b([1-9]|1[0-1])\s*[-_ ]?\s*([A-Za-z\u0400-\u04FF])\b/i);
       if (sheetClassMatch) {
-        finalClassName = `${sheetClassMatch[1]}-${sheetClassMatch[2].toUpperCase()}`;
+        finalClassName = `${sheetClassMatch[1]}-${normalizeClassLetter(sheetClassMatch[2])}`;
       }
     }
 
